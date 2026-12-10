@@ -1,0 +1,7 @@
+{
+  "name": "Hatch card",
+  "filename": "hatch-app.js",
+  "content_in_root": true,
+  "render_readme": true,
+  "homeassistant": "2024.10.0"
+}

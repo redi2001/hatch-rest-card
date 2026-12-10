@@ -1,0 +1,82 @@
+# Hatch card for Home Assistant
+
+A dashboard card for Hatch Rest and Rest+ (2nd gen) units running the open firmware from
+[hatch-rest-esphome](https://github.com/redi2001/hatch-rest-esphome). It does what Hatch's phone app
+did: light, sounds, volume, the touch ring, schedules, a sleep timer and the unit's settings, for every Hatch in
+your Home Assistant.
+
+One file. Titles, lengths and cover art for the sounds are included.
+
+<img src="images/play.png" width="320" alt="The card's Play tab: volume, sound groups and a grid of sounds with their pictures">
+
+## Needs
+
+- Hatch firmware 2026.12.16 or newer, and the Hatch added to Home Assistant (ESPHome integration). A Hatch on
+  older firmware is listed with a button to update it. Keep the entity ids the device comes with
+  (`hatch_<id>_...`): the card calls the Hatch's actions by that name.
+- Home Assistant 2024.10 or later.
+- An administrator account to change the touch ring and schedules. Anyone can use light and sound.
+
+## Install
+
+[![Add the Hatch card to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=redi2001&repository=hatch-rest-card&category=plugin)
+
+**Marketplace** (Home Assistant 2026.11 and newer; HACS before that): add this repository as a custom repository
+of type Dashboard, install "Hatch card", reload the browser. Only the card file is downloaded; titles and pictures
+then come from this repository through a CDN.
+
+**By hand:** copy `hatch-app.js`, `catalog.json` and the `art` folder to `/config/www/hatch/`, then add
+`/local/hatch/hatch-app.js` under Settings, Dashboards, Resources as a JavaScript module.
+
+Then put the card alone in a view of type Panel:
+
+```yaml
+type: custom:hatch-app
+```
+
+With one Hatch it opens on that Hatch; with more, on a list.
+
+## Options
+
+| Option | Default | |
+|---|---|---|
+| `device` | the Hatch used last | entity prefix of the Hatch to open first, for example `hatch_a1b2c3` |
+| `ha_header` | `false` | `true` keeps Home Assistant's toolbar above the card |
+| `home_path` | none | a path the bar's button goes back to, for example `/lovelace/0` |
+| `logo` | a moon icon | an image shown beside the title |
+| `catalog_url` | `catalog.json` beside the card, then this repository through a CDN | titles, lengths and groups for the sound files |
+| `art_base` | `art/` beside the catalogue | cover pictures, `<sound file name>.jpg`; `""` for none |
+| `stream_base` | Hatch's server | where the streamed tracks in the catalogue play from |
+| `ha_base` | Home Assistant's internal URL | the plain `http://` address a Hatch fetches an added recording from |
+| `spotify` | `false` | `true` shows the Spotify section in Settings on every Hatch, not only those with a Music Assistant player |
+| `sort_last` | none | Hatches whose name starts with this word are listed last |
+| `relay` | none | Hatches of other Home Assistants, reached through a `hatch_relay` integration on this one: `{name: Label}` |
+| `place` | none | this Home Assistant's own place name, for `themes` |
+| `themes` | none | colours per place, `{name: {"--bg": "#0a1814", ...}}`, used while that place is shown |
+| `place_var` | none | a `window` variable in which the page around the card names the place to list (`null`: this one) |
+| `place_event` | none | the `window` event that page sends when it changes |
+
+## Where things are kept
+
+The touch ring and the schedules are read from the Hatch and saved on it: there is no sync step, and they run with
+Home Assistant off. Home Assistant keeps only what the Hatch cannot do itself: with Music Assistant, one automation
+per Hatch that starts a step's playlist and one that pulses the light with the music, plus a few helper scripts.
+Their ids start with the Hatch's entity prefix.
+
+## With Music Assistant
+
+If Music Assistant has a player for a Hatch, the card shows what it plays and adds a Spotify section in Settings.
+Nothing else needs it.
+
+## Limits
+
+English, 12-hour times, one dark look unless `themes` is set. In a panel view it hides Home Assistant's toolbar unless `ha_header` is set.
+
+## Source
+
+`hatch-app.js` here is built: the card's source with its shared page parts inlined, nothing else changed. It is
+the same file the author's own Home Assistant runs.
+
+## Licence
+
+The card's code is under the [MIT licence](LICENSE).
