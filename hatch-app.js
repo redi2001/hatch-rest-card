@@ -1,4 +1,4 @@
-/* Hatch card 1.7.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.8.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -338,7 +338,7 @@ return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, as
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
@@ -854,6 +854,33 @@ const capsOf = (esphome, p) => {
     pieces: has("recording_begin", "recording_piece", "recording_finish", "recording_cancel"),
     items: has("hatch_request", "hatch_items") };
 };
+// Which prefix a Hatch's actions have. The firmware's actions are named after its ESPHome node
+// ("esphome.hatch_a1b2c3_hatch_request"); the app finds a Hatch by its entity ids ("select.<prefix>_stock_sound").
+// Both start the same until the entity ids are renamed in Home Assistant ("select.nursery_hatch_stock_sound"): then
+// the actions are found by the device's own name in the registry (`name`, which a rename in Home Assistant leaves
+// alone: that goes in name_by_user), and failing that, when one Hatch is left without actions and one set of Hatch
+// actions without a Hatch, those are its. The card option `action_prefix` says it outright: a name, for a single
+// Hatch, or { "<entity prefix>": "<action prefix>" }.
+// e: hass.services.esphome; hatches: [{ p, name }] of one Home Assistant. Gives { p: prefix }, null where none was found.
+const HATCH_ACTIONS = ["hatch_request", "hatch_items", "favorite_play", "favorite_capture", "routine_snooze", "routine_next_step",
+  "schedule_set", "schedule_skip", "night_light_toggle", "night_light_set", "clock_hold", "media_seek", "library_page", "more_time"];
+const slugOf = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+const actionCount = (e, a) => (a ? HATCH_ACTIONS.filter((k) => !!(e || {})[`${a}_${k}`]).length : 0);
+// Prefixes with at least three of a Hatch's actions (one alone could be another device's: "send_text" is common).
+const hatchActionPrefixes = (e) => {
+  const seen = new Set();
+  for (const s of Object.keys(e || {})) for (const k of HATCH_ACTIONS) if (s.endsWith(`_${k}`)) seen.add(s.slice(0, -k.length - 1));
+  return [...seen].filter((a) => actionCount(e, a) >= 3).sort();
+};
+const actionPrefixFor = (e, hatches, override) => {
+  const out = {}, list = hatches || [];
+  const given = (p) => { const v = typeof override === "string" ? (list.length === 1 ? override : "") : override && typeof override === "object" ? override[p] : "";
+    return v ? slugOf(String(v)) : ""; };
+  for (const h of list) out[h.p] = given(h.p) || [h.p, slugOf(h.name)].find((a) => actionCount(e, a) > 0) || null;
+  const lost = list.filter((h) => !out[h.p]), claimed = new Set(Object.values(out)), left = hatchActionPrefixes(e).filter((a) => !claimed.has(a));
+  if (lost.length === 1 && left.length === 1) out[lost[0].p] = left[0];
+  return out;
+};
 
 /* ----- the touch ring and the schedules as the Hatch keeps them ----- */
 // The Hatch keeps both lists itself (firmware with the actions hatch_request and hatch_items; capsOf: items): the
@@ -1169,7 +1196,7 @@ const renderDevCard = (d, o) => `<button class="devcard" data-act="open" data-v=
 
 const HatchModel = { esc, clone, DAYS, FX_MORE, fxOf, recName, recTarget, recTempName, staleRecordings, REC_FETCH_MAX_MS, REC_TEMP_KEEP_MS, REC_PIECE, crcHex, b64, pieceSize, sendPieces, WAV, recAsIs, wavName, wavSize, wavMinutes, wavTooLong, mixMono, wavFile, takeChunk, joinChunks, recClock, recTitle, cutName, daysMask,
   fadeIn, fadeOut, sunriseOf, zoneNow, ymdAdd, ymdDow, nextRun, skipping, onceDone, nextSched,
-  appConfigId, capsOf, HATCH_STEPS, STOCK_DIR, stepFromHatch, stepToHatch, timingToHatch, itemFromHatch, planToHatch, ringSave, schedSave, schedFromHatch,
+  appConfigId, capsOf, HATCH_ACTIONS, slugOf, hatchActionPrefixes, actionPrefixFor, HATCH_STEPS, STOCK_DIR, stepFromHatch, stepToHatch, timingToHatch, itemFromHatch, planToHatch, ringSave, schedSave, schedFromHatch,
   listsFromHatch, readHatchItems, hatchError, musicOf, withMusic, musicFor, musicMatch, musicConfig, MUSIC_PIECES, routineOn, REV_OPS, withRev, hatchReply, slowLight, NOISE, watchIds, LIST_SUFFIXES, changed, TRAVEL_MAX_MS, travelling, travelFromHistory, quietGaps, renderTiles, renderDevCard };
 /* HATCH-MODEL-END */
 const WITH_SOUND = "With the sound";   // the name of the effect in the Light Effect select of the Hatch
@@ -1228,6 +1255,8 @@ class HatchApp extends HTMLElement {
   //   place_var, place_event                         a window variable naming the place to list, and the window
   //                                                  event that says it changed (a host page that picks a place)
   //   sort_last                                      Hatches whose name starts with this word go last in their group
+  //   action_prefix                                  the firmware's action prefix (its ESPHome name), where the app
+  //                                                  cannot find it: a name, or { "<entity prefix>": "<name>" }
   setConfig(config) {
     this._config = config || {};
     const own = this._config.art_base, art = () => { ART_BASE = own == null ? (CAT_BASE ? `${CAT_BASE}art/` : "") : artBase(own); };
@@ -1394,7 +1423,7 @@ class HatchApp extends HTMLElement {
       const dev = ent && h.devices && h.devices[ent.device_id];
       const name = (dev && (dev.name_by_user || dev.name)) || (st.attributes.friendly_name || p).replace(/ Stock Sound$/, "");
       const online = st.state !== "unavailable", away = this._travelAway(h, site, p, ent && ent.device_id) && !online;
-      out.push({ p, name, site, device_id: ent && ent.device_id, sw: dev && dev.sw_version, online, away });
+      out.push({ p, name, reg: dev && dev.name, site, device_id: ent && ent.device_id, sw: dev && dev.sw_version, online, away });
     }
     const late = (d) => (this._sortLast && this._sortLast.test(d.name) ? 1 : 0);
     return out.sort((a, b) => late(a) - late(b) || a.name.localeCompare(b.name));
@@ -1470,7 +1499,7 @@ class HatchApp extends HTMLElement {
   // The same, with a refusal shown as a message instead of thrown.
   _call(domain, service, data, entity) { return this._svc(domain, service, data, entity).catch((err) => this._say(err && err.message ? err.message : "That didn't work")); }
   // An action of the open Hatch's own firmware.
-  _esp(action, data, quiet) { return this._svc("esphome", `${this._dev}_${action}`, data, null, quiet); }
+  _esp(action, data, quiet) { return this._svc("esphome", `${this._act()}_${action}`, data, null, quiet); }
   _say(msg) {
     this._toast = msg; this._rev++; this._update();
     clearTimeout(this._toastT);
@@ -1518,7 +1547,7 @@ class HatchApp extends HTMLElement {
   _admin() { return !!(this._hass.user && this._hass.user.is_admin); }
   // One of the two actions, with its reply.
   _hatchCall(action, data, p = this._dev) {
-    return this._hass.callWS({ type: "call_service", domain: "esphome", service: `${p}_${action}`, service_data: data || {}, return_response: true }).then((r) => r && r.response);
+    return this._hass.callWS({ type: "call_service", domain: "esphome", service: `${this._act(p)}_${action}`, service_data: data || {}, return_response: true }).then((r) => r && r.response);
   }
   // One request of the Hatch's page. Rejects with the Hatch's own words when it refuses. A request that changes
   // the lists carries the revision this app last read of that Hatch (`_based`, from the lists shown or from the
@@ -1657,7 +1686,7 @@ class HatchApp extends HTMLElement {
     const cfg = musicConfig({ device: this._info().name, music, lists, ma: ma.entity_id, light: this._id("light", "night_light"), speaker: this._id("media_player", "speaker"),
       favorite: this._id("sensor", "current_favorite"), step: this._devEntity("sensor", "routine_step") || this._id("sensor", "routine_step"),
       decision: this._devEntity("sensor", "schedule_decision") || this._id("sensor", "schedule_decision"), touch: this._id("binary_sensor", "touch"), bottom: this._id("binary_sensor", "bottom_button"),
-      items: `esphome.${p}_hatch_items` });
+      items: `esphome.${this._act(p)}_hatch_items` });
     const sig = JSON.stringify(cfg);
     if (has && this._musicSig == null) {
       const now = await this._hass.callApi("GET", path).catch(() => null);
@@ -1915,7 +1944,7 @@ class HatchApp extends HTMLElement {
     try {
       const names = [];
       for (let offset = 0, guard = 0; guard < 20; guard++) {
-        const r = (await this._hass.callWS({ type: "call_service", domain: "esphome", service: `${p}_library_page`,
+        const r = (await this._hass.callWS({ type: "call_service", domain: "esphome", service: `${this._act(p)}_library_page`,
           service_data: { directory: REC_DIR, offset, limit: 12 }, return_response: true })).response;
         if (p !== this._dev) return;
         if (r.error) { this._recOk = null; return; }
@@ -1968,7 +1997,7 @@ class HatchApp extends HTMLElement {
   // `force`: a recording made here at another rate than the WAV file's is converted although it is a WAV file.
   async _addRecording(file, force = false) {
     const p = this._dev, h = this._hass, base = this._recBase();
-    const esp = (action, data) => h.callWS({ type: "call_service", domain: "esphome", service: `${p}_${action}`, service_data: data || {}, return_response: true }).then((r) => r.response);
+    const act = this._act(p), esp = (action, data) => h.callWS({ type: "call_service", domain: "esphome", service: `${act}_${action}`, service_data: data || {}, return_response: true }).then((r) => r.response);
     const convert = force || !recAsIs(file.name, new Uint8Array(await file.slice(0, 12).arrayBuffer().catch(() => new ArrayBuffer(0)))), name = recName(convert ? wavName(file.name) : file.name);
     if (!convert && file.size > REC_HA_MAX) return this._say("Larger than 10 MB: add it on the Hatch's page");
     if (convert && file.size > REC_SOURCE_MAX) return this._say(`Too long: keep it under ${wavMinutes(REC_HA_MAX)} minutes`);
@@ -1993,7 +2022,7 @@ class HatchApp extends HTMLElement {
             call: (action, data) => call(action === "recording_begin" ? esp("recording_begin", data) : action === "recording_piece" ? esp("recording_piece", data) : esp("recording_finish", data)) });
         } catch (err) {
           // Called off unless the Hatch has ended it itself. (The Hatch gives one up by itself after two minutes.)
-          if (err && err.id && !err.over) this._svc("esphome", `${p}_recording_cancel`, { transfer: err.id }, null, true).catch(() => {});
+          if (err && err.id && !err.over) this._svc("esphome", `${act}_recording_cancel`, { transfer: err.id }, null, true).catch(() => {});
           throw err;
         }
         const names = await this._readRecordings();
@@ -2035,7 +2064,7 @@ class HatchApp extends HTMLElement {
       this._say(up.cancel ? "Cancelled" : err && err.plain ? err.message : `Not added: ${(err && err.message) || err}`);
     } finally {
       // Called off only while the Hatch still says the fetch it has is this one.
-      if (fetching && this._caps(p).fetchCancel && mine(await esp("library_fetch_status").catch(() => null))) this._svc("esphome", `${p}_library_fetch_cancel`, {}, null, true).catch(() => {});
+      if (fetching && this._caps(p).fetchCancel && mine(await esp("library_fetch_status").catch(() => null))) this._svc("esphome", `${act}_library_fetch_cancel`, {}, null, true).catch(() => {});
       if (kept) h.callWS({ type: "media_source/local_source/remove", media_content_id: kept }).catch(() => {});
     }
   }
@@ -2156,7 +2185,7 @@ class HatchApp extends HTMLElement {
     const p = this._dev, files = [];
     if (this._scanning) return;
     this._scanning = p; this._rev++; this._update();
-    const page = (directory, offset) => this._hass.callWS({ type: "call_service", domain: "esphome", service: `${p}_library_page`,
+    const page = (directory, offset) => this._hass.callWS({ type: "call_service", domain: "esphome", service: `${this._act(p)}_library_page`,
       service_data: { directory, offset, limit: 12 }, return_response: true }).then((r) => r.response);
     try {
       for (let d = 0; d < LIB_DIRS.length; d++) {
@@ -2204,9 +2233,24 @@ class HatchApp extends HTMLElement {
   _caps(p = this._dev) {
     const e = (this._hass.services || {}).esphome, c = this._capsCache || (this._capsCache = {});
     if (c.for !== e) { c.for = e; c.by = {}; }
-    if (!c.by[p]) { const caps = capsOf(e, p); Object.defineProperty(caps, "music", { get: () => this._musicOf(p) }); c.by[p] = caps; }
-    return c.by[p];
+    const a = this._act(p), k = `${p}|${a}`;
+    if (!c.by[k]) { const caps = capsOf(e, a); Object.defineProperty(caps, "music", { get: () => this._musicOf(p) }); c.by[k] = caps; }
+    return c.by[k];
   }
+  // The prefix of a Hatch's actions (actionPrefixFor), worked out again for its Home Assistant when the list of
+  // actions or the registry changes. _actOf: null when none was found; _act: the entity prefix then.
+  _actOf(p = this._dev) {
+    const d = this._devices().find((x) => x.p === p), site = (d && d.site) || "", h = (d && this._hassOf(d.site)) || this._hass;
+    if (!h) return null;
+    const e = h.services && h.services.esphome, all = this._actCache || (this._actCache = {}), c = all[site];
+    if (!c || c.e !== e || c.devs !== h.devices || c.ents !== h.entities) {
+      const hatches = this._devices().filter((x) => (x.site || "") === site).map((x) => ({ p: x.p, name: x.reg }));
+      all[site] = { e, devs: h.devices, ents: h.entities, map: actionPrefixFor(e, hatches, this._config && this._config.action_prefix) };
+    }
+    const got = all[site].map[p];
+    return got === undefined ? (d ? null : p) : got;
+  }
+  _act(p = this._dev) { return this._actOf(p) || p; }
   // The playlists in Music Assistant's library, read through its Home Assistant action (kept for five minutes).
   async _loadMusic(force) {
     if (!this._caps().music || this._musicBusy || (this._playlists && !force && Date.now() - (this._musicAt || 0) < 300000)) return;
@@ -3099,7 +3143,12 @@ class HatchApp extends HTMLElement {
       toast: this._working ? `<div class="toast"><span class="spin"></span>${esc(this._working)}</div>` : this._toast ? `<div class="toast">${esc(this._toast)}</div>` : "" };
   }
   // A Hatch whose firmware does not keep its own lists: its name, the firmware it has, and the way to update it.
+  // A Hatch whose actions were not found at all is not told to update: it may well be up to date, with entity ids
+  // that no longer start like its actions (see actionPrefixFor). It is told which prefix was looked for instead.
   _outdated(d) {
+    if (!this._actOf(d.p)) return `<div class="empty"><ha-icon icon="mdi:link-variant-off"></ha-icon><h3>${esc(d.name)}</h3>
+      <p>Home Assistant has none of this Hatch's actions under “esphome.${esc(d.p)}_…”.</p>
+      <p>If its entity ids were renamed, rename them back, or set the card option <code>action_prefix</code> to the Hatch's ESPHome name (as in “esphome.hatch_a1b2c3_hatch_request”).</p></div>`;
     const up = this._devEntity("update", "firmware"), u = up && this._hass.states[up], a = (u && u.state !== "unavailable" && u.attributes) || {};
     const has = a.installed_version ? String(a.installed_version) : d.sw ? `ESPHome ${String(d.sw).split(" ")[0]}` : "";
     return `<div class="empty"><ha-icon icon="mdi:update"></ha-icon><h3>${esc(d.name)}</h3><p>Update this Hatch's firmware</p>${has ? `<p>${esc(has)}</p>` : ""}

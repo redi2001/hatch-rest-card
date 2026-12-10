@@ -12,8 +12,9 @@ One file. Titles, lengths and cover art for the sounds are included.
 ## Needs
 
 - Hatch firmware 2026.12.16 or newer, and the Hatch added to Home Assistant (ESPHome integration). A Hatch on
-  older firmware is listed with a button to update it. Keep the entity ids the device comes with
-  (`hatch_<id>_...`): the card calls the Hatch's actions by that name.
+  older firmware is listed with a button to update it. Renaming the Hatch or its entity ids is fine: the card
+  finds the firmware's actions (`esphome.hatch_<id>_...`) through the device. If it still cannot, it says so
+  and the `action_prefix` option names them.
 - Home Assistant 2024.10 or later.
 - An administrator account to change the touch ring and schedules. Anyone can use light and sound.
 
@@ -50,6 +51,7 @@ With one Hatch it opens on that Hatch; with more, on a list.
 | `ha_base` | Home Assistant's internal URL | the plain `http://` address a Hatch fetches an added recording from |
 | `spotify` | `false` | `true` shows the Spotify section in Settings on every Hatch, not only those with a Music Assistant player |
 | `sort_last` | none | Hatches whose name starts with this word are listed last |
+| `action_prefix` | found through the device | the Hatch's ESPHome name, the start of its actions, for example `hatch_a1b2c3`. With more than one Hatch: `{ nursery_hatch: hatch_a1b2c3 }`, by entity prefix |
 | `relay` | none | Hatches of other Home Assistants, reached through a `hatch_relay` integration on this one: `{name: Label}` |
 | `place` | none | this Home Assistant's own place name, for `themes` |
 | `themes` | none | colors per place, `{name: {"--bg": "#0a1814", ...}}`, used while that place is shown |
