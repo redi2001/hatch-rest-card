@@ -16,6 +16,8 @@ One file. Titles, lengths and cover art for the sounds are included.
   finds the firmware's actions (`esphome.hatch_<id>_...`) through the device. If it still cannot, it says so
   and the `action_prefix` option names them.
 - Home Assistant 2024.10 or later.
+- To bring over the favorites made in Hatch's own app (Settings, Sound and buttons, Hatch app favorites): firmware
+  2026.12.53 or newer.
 - An administrator account to change the touch ring and schedules. Anyone can use light and sound.
 
 ## Install

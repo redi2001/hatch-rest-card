@@ -1,4 +1,4 @@
-/* Hatch card 1.8.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.9.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -338,7 +338,7 @@ return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, as
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
@@ -852,7 +852,7 @@ const capsOf = (esphome, p) => {
     nightSet: has("night_light_set"), nightLight: has("night_light_capture"), clock: has("clock_hold"),
     seek: has("media_seek"), library: has("library_page"), fetch: has("library_fetch"), fetchCancel: has("library_fetch_cancel"),
     pieces: has("recording_begin", "recording_piece", "recording_finish", "recording_cancel"),
-    items: has("hatch_request", "hatch_items") };
+    items: has("hatch_request", "hatch_items"), stock: has("hatch_stock") };
 };
 // Which prefix a Hatch's actions have. The firmware's actions are named after its ESPHome node
 // ("esphome.hatch_a1b2c3_hatch_request"); the app finds a Hatch by its entity ids ("select.<prefix>_stock_sound").
@@ -1194,10 +1194,118 @@ const renderTiles = (list, playing, picture) => `<div class="tiles">${list.map((
 const renderDevCard = (d, o) => `<button class="devcard" data-act="open" data-v="${esc(d.p)}"><span class="lamp ${o.on ? "lit" : ""}" style="--c:${esc(o.lamp)}"></span>
         <span class="dn"><b>${esc(d.name)}</b><small>${esc(o.status)}</small></span>${o.power || ""}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
 
+/* ---------- the favorites the Hatch's own app left on the card ---------- */
+// The original firmware's routine file (RDL_data.ini), handed over by the Hatch in base64 pieces (firmware action
+// hatch_stock, from 2026.12.53). The reader below is the Hatch's own page's, line for line
+// (esphome/components/hatch_web/page/stock.js in the firmware repository: its layout notes are there).
+const STOCK = { ROUTINE: 23, STEP: 0xba0, STEPS_MAX: 10, SERIES_MAX: 20, TRIGGER: 88, RAINBOW: 9997, NEXT_STEP: 0x0200, FULL: 65535 };
+// The file's bytes (a Uint8Array) as { version, routines: [{ id, steps }], ring: [id] }. Throws with a plain reason
+// for a file that is not one, is cut short, or says more than the firmware ever writes.
+function stockRead(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), size = bytes.byteLength;
+  const need = (at, n) => { if (at < 0 || at + n > size) throw new Error("The saved favorites are cut short"); };
+  const u16 = (at) => (need(at, 2), v.getUint16(at, true)), u32 = (at) => (need(at, 4), v.getUint32(at, true));
+  // Ids are 64 bits; those the app gives fit a JavaScript number, and one is written as text so that none is rounded.
+  const id = (at) => { need(at, 8); const hi = v.getUint32(at + 4, true), lo = v.getUint32(at, true); return hi ? `${hi.toString(16)}${lo.toString(16).padStart(8, "0")}` : lo.toString(16); };
+  const text = (at, max) => { need(at, max); let s = ""; for (let i = 0; i < max && bytes[at + i]; i++) s += String.fromCharCode(bytes[at + i]); return s; };
+  const n = u32(0);
+  if (n < 2 || n > 32) throw new Error("This is not the original firmware's favorites file");
+  const version = text(4, n);
+  if (!/^\d+\.\d+\.\d+/.test(version)) throw new Error("This is not the original firmware's favorites file");
+  let at = 4 + n;
+  const count = u32(at); at += 4;
+  if (count > 64) throw new Error("The saved favorites are not readable");
+  const routines = [];
+  for (let r = 0; r < count; r++) {
+    const steps = u16(at + 0x0c), routine = { id: id(at), steps: [] };
+    if (steps > STOCK.STEPS_MAX) throw new Error("The saved favorites are not readable");
+    at += STOCK.ROUTINE;
+    for (let s = 0; s < steps; s++, at += STOCK.STEP) {
+      need(at, STOCK.STEP);
+      const colours = Math.min(u16(at + 0x30), STOCK.SERIES_MAX), series = [];
+      for (let k = 0; k < colours; k++) { const c = at + 0x48 + 12 * k; series.push({ r: u16(c), g: u16(c + 2), b: u16(c + 4), w: u16(c + 6), seconds: u32(c + 8) }); }
+      routine.steps.push({ tap: u16(at + 0x06),
+        color: { id: u32(at + 0x2c), brightness: u16(at + 0x3a), seconds: u32(at + 0x3c), until: u32(at + 0x44), series },
+        sound: { id: id(at + 0x240), volume: u16(at + 0x250), url: text(at + 0x253, 257), seconds: u32(at + 0x354), until: u32(at + 0x464) } });
+    }
+    routines.push(routine);
+  }
+  const triggers = u32(at); at += 4 + STOCK.TRIGGER * triggers;
+  const ringed = u32(at); at += 4;
+  if (ringed > 64) throw new Error("The saved favorites are not readable");
+  const ring = [];
+  for (let i = 0; i < ringed; i++, at += 16) ring.push(id(at));
+  return { version, routines, ring };
+}
+// The routines in the order of the top ring (those on the ring first, as they stand there; then any others).
+function stockInRingOrder(read) {
+  const by = new Map(read.routines.map((r) => [r.id, r])), out = [];
+  for (const i of read.ring) if (by.has(i)) { out.push(by.get(i)); by.delete(i); }
+  return out.concat([...by.values()]);
+}
+// The file a sound's address names: the last part of its path, without what follows a "?".
+const stockFile = (url) => decodeURIComponent(String(url || "").split(/[?#]/)[0].split("/").pop() || "");
+// One of the original's steps as a step of this firmware's touch ring. `find(file)` gives the card's address for a
+// sound file's name, or "" where the card has none by that name. Gives { step, missing } (missing: a sound's file
+// name that the card does not have; the step is then its light alone).
+function stockStep(s, find) {
+  const pct = (x) => Math.max(0, Math.min(100, Math.round((x * 100) / STOCK.FULL))), byte = (x) => Math.round((x * 255) / STOCK.FULL);
+  const c = s.color.series[0], rainbow = s.color.id === STOCK.RAINBOW, lit = s.color.brightness > 0 && (rainbow || (!!c && c.r + c.g + c.b + c.w > 0));
+  const file = stockFile(s.sound.url), wanted = s.sound.id !== "0" && !!file, uri = wanted ? find(file) || "" : "";
+  // How it ends: with its sound where that is set and there is a sound; else after its time; else when turned off.
+  const timed = [s.color, s.sound].filter((x) => x.until === 1 && x.seconds > 0).map((x) => x.seconds);
+  const end = uri && s.sound.until === 2 ? 2 : timed.length ? 1 : 0;
+  return { step: { on: lit, rgbw: lit && !rainbow ? [byte(c.r), byte(c.g), byte(c.b), byte(c.w)] : [0, 0, 0, 255], b: Math.max(1, pct(s.color.brightness)), rainbow: lit && rainbow,
+      effect: lit && rainbow ? "rainbow" : "none", uri, vol: pct(s.sound.volume), clock: 0, loop: end !== 2,
+      timing: { end, seconds: end === 1 ? Math.min(86400, Math.max(...timed)) : 0, tap: s.tap === STOCK.NEXT_STEP ? 1 : 0, fade_seconds: 1 } },
+    missing: wanted && !uri ? file : "" };
+}
+// A routine as what "ring_save" takes: its steps, with every step that has neither light nor sound left out. Null
+// where nothing is left. `name(step)` names it (the page knows the sounds' titles).
+function stockItem(routine, find, name) {
+  const made = routine.steps.map((s) => stockStep(s, find)), steps = made.map((m) => m.step).filter((s) => s.on || s.uri);
+  if (!steps.length) return null;
+  const more = Math.max(0, steps.length - 3);
+  steps.length = Math.min(steps.length, 3);
+  // The last step has nothing after it: a tap there goes to the next item of the ring.
+  steps[steps.length - 1].timing.tap = 0;
+  const [step, ...extra] = steps;
+  return { name: name(step), step, more, missing: made.map((m) => m.missing).filter(Boolean),
+    plan: { child_lock: false, timing: step.timing, extra, wake_alarm: false, wait_if_playing: false, snooze_minutes: 0 } };
+}
+// The pieces of hatch_stock joined: next(offset) gives one reply. The file's bytes, or null where the Hatch has none.
+const unb64 = (text) => Uint8Array.from(atob(String(text || "")), (c) => c.charCodeAt(0));
+const readHatchStock = async (next) => {
+  const parts = [];
+  let offset = 0, size = 0;
+  for (let n = 0; n < 200 && offset >= 0; n++) {
+    const r = await next(offset);
+    if (!r) throw new Error("The Hatch did not answer");
+    if (r.status === 404) return null;
+    if (r.status !== 200) throw new Error(hatchError(r) || "The Hatch said no");
+    const piece = unb64(r.data);
+    parts.push(piece); size += piece.length;
+    if (Number.isFinite(r.next) && r.next >= 0 && r.next <= offset) throw new Error("The Hatch gave the same piece twice");
+    offset = Number.isFinite(r.next) ? r.next : -1;
+  }
+  if (offset >= 0) throw new Error("The saved favorites are too long");
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const piece of parts) { bytes.set(piece, at); at += piece.length; }
+  return bytes;
+};
+// The card's address for a sound file's name: a built-in sound's, or one from the list read off the card ("" for none).
+const stockFinder = (library, stockFiles) => {
+  const by = new Map();
+  for (const f of Object.values(stockFiles || {})) by.set(String(f).toLowerCase(), STOCK_DIR + f);
+  for (const x of library || []) { const f = decodeURIComponent(String(x.uri || "").split("/").pop() || "").toLowerCase(); if (f && !by.has(f)) by.set(f, x.uri); }
+  return (file) => by.get(String(file).toLowerCase()) || "";
+};
+
 const HatchModel = { esc, clone, DAYS, FX_MORE, fxOf, recName, recTarget, recTempName, staleRecordings, REC_FETCH_MAX_MS, REC_TEMP_KEEP_MS, REC_PIECE, crcHex, b64, pieceSize, sendPieces, WAV, recAsIs, wavName, wavSize, wavMinutes, wavTooLong, mixMono, wavFile, takeChunk, joinChunks, recClock, recTitle, cutName, daysMask,
   fadeIn, fadeOut, sunriseOf, zoneNow, ymdAdd, ymdDow, nextRun, skipping, onceDone, nextSched,
   appConfigId, capsOf, HATCH_ACTIONS, slugOf, hatchActionPrefixes, actionPrefixFor, HATCH_STEPS, STOCK_DIR, stepFromHatch, stepToHatch, timingToHatch, itemFromHatch, planToHatch, ringSave, schedSave, schedFromHatch,
-  listsFromHatch, readHatchItems, hatchError, musicOf, withMusic, musicFor, musicMatch, musicConfig, MUSIC_PIECES, routineOn, REV_OPS, withRev, hatchReply, slowLight, NOISE, watchIds, LIST_SUFFIXES, changed, TRAVEL_MAX_MS, travelling, travelFromHistory, quietGaps, renderTiles, renderDevCard };
+  listsFromHatch, readHatchItems, readHatchStock, unb64, stockFinder, STOCK, stockRead, stockInRingOrder, stockFile, stockStep, stockItem, hatchError, musicOf, withMusic, musicFor, musicMatch, musicConfig, MUSIC_PIECES, routineOn, REV_OPS, withRev, hatchReply, slowLight, NOISE, watchIds, LIST_SUFFIXES, changed, TRAVEL_MAX_MS, travelling, travelFromHistory, quietGaps, renderTiles, renderDevCard };
 /* HATCH-MODEL-END */
 const WITH_SOUND = "With the sound";   // the name of the effect in the Light Effect select of the Hatch
 // The lengths offered for a schedule's slow light, its slow sound and an alarm's snooze.
@@ -1564,6 +1672,47 @@ class HatchApp extends HTMLElement {
   }
   _basedOn(p, rev) { (this._based || (this._based = {}))[p] = Number.isFinite(rev) ? rev : null; }
   async _hatchLists(p = this._dev) { return listsFromHatch(await readHatchItems((offset) => this._hatchCall("hatch_items", { offset }, p)), this._hatchLib(), this._now()); }
+  // The favorites the Hatch's own app left on the card, offered for the touch ring (Settings, Sound and buttons).
+  // this._stock: null (not asked), { p, busy }, { p, none }, { p, error }, or { p, items: [stockItem() + added] }.
+  async _stockLoad(p = this._dev) {
+    if (this._stock && this._stock.busy) return;
+    this._stock = { p, busy: true }; this._rev++; this._update();
+    let next;
+    try {
+      if (!this._library) await this._scanLibrary(true);   // each sound is found by its file's name on the card
+      const bytes = await readHatchStock((offset) => this._hatchCall("hatch_stock", { offset }, p));
+      if (!bytes) next = { p, none: true };
+      else {
+        const find = stockFinder(this._library, STOCK_FILE), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const named = (step) => (step.uri ? soundTitle(step.uri) : step.rainbow ? "Rainbow" : (() => { const c = COLORS.find(([, v]) => same(v, step.rgbw)); return c ? `${c[0]} light` : "Light"; })()).slice(0, 24);
+        const items = stockInRingOrder(stockRead(bytes)).map((x) => stockItem(x, find, named)).filter(Boolean);
+        next = items.length ? { p, items } : { p, none: true };
+      }
+    } catch (err) { next = { p, error: err && err.message ? err.message : "They could not be read" }; }
+    if (p !== this._dev) return;   // another Hatch was opened meanwhile
+    this._stock = next; this._rev++; this._update();
+  }
+  // One of them (or, with -1, every one not added yet) onto the end of the touch ring. The Hatch says why not (a full ring).
+  async _stockAdd(i) {
+    const k = this._stock, list = !k || !k.items || k.p !== this._dev ? [] : i < 0 ? k.items.filter((x) => !x.added) : [k.items[i]].filter(Boolean);
+    let added = 0;
+    for (const it of list) {
+      if (it.added) continue;
+      try { await this._hatchDo({ op: "ring_save", name: it.name, step: it.step, plan: it.plan }); it.added = true; added++; }
+      catch (err) { this._say(err && err.message ? err.message : "The Hatch said no"); break; }
+    }
+    if (added) await this._reread().catch(() => this._notRead());
+    this._rev++; this._update();
+  }
+  _stockLines() {
+    const k = this._stock && this._stock.p === this._dev ? this._stock : null;
+    const state = !k ? "Not read yet" : k.busy ? "Reading…" : k.none ? "None on this Hatch" : k.error ? esc(k.error) : `${k.items.length} found`;
+    const about = (it) => [it.step.uri ? esc(soundTitle(it.step.uri)) : "", it.step.on ? (it.step.rainbow ? "rainbow" : `light ${it.step.b}%`) : "", it.plan.extra.length ? `${it.plan.extra.length + 1} steps` : "",
+      it.more ? `${it.more} more left out` : "", it.missing.length ? `not on the card: ${esc(it.missing.join(", "))}` : ""].filter(Boolean).join(" · ");
+    const rows = !k || !k.items ? "" : k.items.map((it, i) => `<div class="line"><span class="two">${esc(it.name)}<small>${about(it)}</small></span><button class="small ${it.added ? "" : "on"}" data-act="stock-add" data-v="${i}" ${it.added ? "disabled" : ""}>${it.added ? "Added" : "Add"}</button></div>`).join("")
+      + (k.items.filter((x) => !x.added).length > 1 ? '<button class="ghost wide" data-act="stock-add" data-v="-1">Add all to the touch ring</button>' : "");
+    return `<div class="line"><span class="two">Hatch app favorites<small>${state}</small></span><button class="small" data-act="stock-read" ${k && k.busy ? "disabled" : ""}>Read</button></div>${rows}`;
+  }
   // Stores a schedule and returns the entry it is in (for a new one: the entry that was not there before).
   async _putSched(x, entry, p = this._dev) {
     const before = entry == null ? new Set((await this._hatchLists(p)).scheds.map((y) => y.entry)) : null;
@@ -2782,6 +2931,8 @@ class HatchApp extends HTMLElement {
     else if (a === "fx") { if (this._effectNow() === v) this._stopRainbow(); else this._startEffect(v); }
     else if (a === "clockauto") this._clockAuto(v == null ? undefined : v === "1");
     else if (a === "scan") this._scanLibrary();
+    else if (a === "stock-read") this._stockLoad();
+    else if (a === "stock-add") this._stockAdd(Number(v));
     else if (a === "addrec") this._chooseRecording();
     else if (a === "rec") this._startRecording();
     else if (a === "recstop") this._stopRecording();
@@ -3615,6 +3766,7 @@ class HatchApp extends HTMLElement {
         ${arch.length ? `<div class="line"><span class="two">Archive<small>${arch.length} near-duplicate${arch.length === 1 ? "" : "s"} kept out of the lists</small></span><button class="small" data-act="archui" aria-expanded="${!!this._showArch}">${this._showArch ? "Hide" : "Show"}</button></div>
         ${this._showArch ? `<ul class="arch">${arch.map((x) => `<li><b>${esc(x.name)}</b><small>${esc(x.why)}${x.kept ? ` · kept: ${esc(x.kept)}` : ""}</small></li>`).join("")}</ul>
         ` : ""}` : ""}
+        ${this._caps().stock ? this._stockLines() : ""}
         ${shakeId ? `<label class="field">Shaking the Hatch<select data-k="shake">${(shake.attributes.options || []).map((o) => `<option value="${esc(o)}" ${o === shake.state ? "selected" : ""}>${esc(o === "Off" ? "Does nothing" : o)}</option>`).join("")}</select></label>
         ` : ""}
       </section>`],
