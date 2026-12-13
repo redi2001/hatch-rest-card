@@ -16,8 +16,11 @@ One file. Titles, lengths and cover art for the sounds are included.
   finds the firmware's actions (`esphome.hatch_<id>_...`) through the device. If it still cannot, it says so
   and the `action_prefix` option names them.
 - Home Assistant 2024.10 or later.
-- To bring over the favorites made in Hatch's own app (Settings, Sound and buttons, Hatch app favorites): firmware
-  2026.12.53 or newer.
+- To bring over the favorites and schedules made in Hatch's own app (Settings, Sound and buttons, Hatch app
+  favorites): firmware 2026.12.53 or newer.
+- The Spoken messages switch and the Hatch's address in About: firmware 2026.12.63 or newer.
+- With firmware 2026.12.63 or newer, use card 1.15.0 or newer: the Hatch's sound list has the card's names from
+  that firmware on, and an older card asks for White Noise, Water and Brahms Lullaby by names the list no longer has.
 - An administrator account to change the touch ring and schedules. Anyone can use light and sound.
 
 ## Install
@@ -51,7 +54,6 @@ With one Hatch it opens on that Hatch; with more, on a list.
 | `art_base` | `art/` beside the catalogue | cover pictures, `<sound file name>.jpg`; `""` for none |
 | `stream_base` | Hatch's server | where the streamed tracks in the catalogue play from |
 | `ha_base` | Home Assistant's internal URL | the plain `http://` address a Hatch fetches an added recording from |
-| `spotify` | `false` | `true` shows the Spotify section in Settings on every Hatch, not only those with a Music Assistant player |
 | `sort_last` | none | Hatches whose name starts with this word are listed last |
 | `action_prefix` | found through the device | the Hatch's ESPHome name, the start of its actions, for example `hatch_a1b2c3`. With more than one Hatch: `{ nursery_hatch: hatch_a1b2c3 }`, by entity prefix |
 | `relay` | none | Hatches of other Home Assistants, reached through a `hatch_relay` integration on this one: `{name: Label}` |
@@ -69,8 +71,8 @@ Their ids start with the Hatch's entity prefix.
 
 ## With Music Assistant
 
-If Music Assistant has a player for a Hatch, the card shows what it plays and adds a Spotify section in Settings.
-Nothing else needs it.
+If Music Assistant has a player for a Hatch, the card shows what it plays. For a light that moves with the music,
+choose the effect "With the sound" on the Light tab. Nothing else needs it.
 
 ## Limits
 

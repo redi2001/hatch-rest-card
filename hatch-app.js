@@ -1,4 +1,4 @@
-/* Hatch card 1.9.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.15.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -15,7 +15,6 @@
  * Stored in Home Assistant, per device:
  *  - automation <dev>_touch_ring    : "playlists": starts the Music Assistant playlist of the step the Hatch began;
  *                                     its variables keep which step has which playlist. Only while a step has one.
- *  - automation <dev>_spotify_pulse : the light pulsing while Music Assistant plays
  *  - script.<dev>_sound             : a sound change from the app, with a short fade
  *  - script.<dev>_sleep_timer       : "turn off in N minutes"
  *  - script.<dev>_library           : data only; the list of sound files found on the unit's SD card
@@ -338,7 +337,7 @@ return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, as
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.9.0";
+const VERSION = "1.15.0";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
@@ -384,6 +383,19 @@ const hasArt = (file) => !!(ART_BASE && file);
 const artUrl = (file) => `${ART_BASE}${encodeURIComponent(file)}.jpg`;
 const artImg = (file, cls) => `<img class="${cls}" loading="lazy" decoding="async" alt="" src="${esc(artUrl(file))}" onerror="this.style.visibility='hidden'">`;
 const STOCK_LABEL = Object.fromEntries(BASICS.filter((b) => b.stock).map((b) => [b.stock, b.name]).concat(CLASSICS.map(([n, o]) => [o, n])));
+// The Hatch's sound list ("Stock Sound") comes in two forms. Before firmware 2026.12.63 its choices are the
+// first-generation names above (SOUNDS), and Ocean, Rain and Birds are the older recordings. From 2026.12.63 its
+// choices are the names this app shows (BASICS, then CLASSICS) and it says what plays, whoever started it.
+// `sel` is the select's state object. stockKeyOf: the library entry a choice stands for ("" for none of them);
+// stockShown: the choice as people read it.
+const listNamesFiles = (sel) => !!(sel && sel.attributes && Array.isArray(sel.attributes.options) && sel.attributes.options.includes("White Noise"));
+const stockKeyOf = (sel) => {
+  if (!sel || !sel.state || sel.state === "None") return "";
+  if (!listNamesFiles(sel)) return `stock:${sel.state}`;
+  const b = BASICS.find((x) => x.name === sel.state), c = CLASSICS.find(([n]) => n === sel.state);
+  return b ? (b.stock ? `stock:${b.stock}` : `hatch-library://${b.file}`) : c ? `stock:${c[1]}` : "";
+};
+const stockShown = (sel) => (listNamesFiles(sel) ? sel.state : STOCK_LABEL[sel.state] || sel.state);
 // Library tracks that are NOT on the card: [file, title, seconds, group, narrator or author]. They are played
 // from an address instead. STREAM_BASE is Hatch's own server; card option `stream_base` names another one.
 // The list comes with the catalogue (loadCatalog).
@@ -1128,10 +1140,6 @@ const musicConfig = (o) => {
     ],
   };
 };
-// Whether a routine or a schedule of the Hatch's own is on, as a template over what the Hatch says: the step of
-// its routine (0 and up while one runs, -1 otherwise) and the last word of its schedule decision (a schedule that
-// started, started early or came back from a snooze, until the Hatch says it ended or was stopped).
-const routineOn = (step, decision) => `((states('${step}') | int(-1)) >= 0 or ((states('${decision}') | string).split(' ') | last) in ['started', 'early', 'back'])`;
 
 /* ----- the revision of the Hatch's lists ----- */
 // The Hatch numbers every state of "the ring, the schedules and their options" (`rev`: in its lists, and alone in a
@@ -1230,12 +1238,20 @@ function stockRead(bytes) {
     }
     routines.push(routine);
   }
-  const triggers = u32(at); at += 4 + STOCK.TRIGGER * triggers;
+  const triggers = u32(at); at += 4;
+  if (triggers > 64) throw new Error("The saved favorites are not readable");
+  const schedules = [];
+  for (let k = 0; k < triggers; k++, at += STOCK.TRIGGER) {
+    need(at, STOCK.TRIGGER);
+    const start = text(at + 0x10, 20), clock = /(\d{1,2}):(\d{2})/.exec(start.split(" ")[1] || "");
+    schedules.push({ days: bytes[at + 0x04] & 127, routine: id(at + 0x08), start, hour: clock ? Number(clock[1]) : bytes[at + 0x4c],
+      minute: clock ? Number(clock[2]) : bytes[at + 0x4d], interrupt: bytes[at + 0x55] !== 0 });
+  }
   const ringed = u32(at); at += 4;
   if (ringed > 64) throw new Error("The saved favorites are not readable");
   const ring = [];
   for (let i = 0; i < ringed; i++, at += 16) ring.push(id(at));
-  return { version, routines, ring };
+  return { version, routines, ring, schedules };
 }
 // The routines in the order of the top ring (those on the ring first, as they stand there; then any others).
 function stockInRingOrder(read) {
@@ -1273,6 +1289,26 @@ function stockItem(routine, find, name) {
   return { name: name(step), step, more, missing: made.map((m) => m.missing).filter(Boolean),
     plan: { child_lock: false, timing: step.timing, extra, wake_alarm: false, wait_if_playing: false, snooze_minutes: 0 } };
 }
+// One of the original's schedules as what "sched_save" takes: its time and days as they are, and the routine it
+// starts made as stockItem() makes a favorite. A routine of one timed step becomes a schedule of that length (the
+// schedule ends it, as one made here does); one of several steps keeps each step's own end. Null where it cannot be
+// kept: no day (a dated one-time schedule), no time of day, or a routine that is gone or empty.
+function stockSchedule(s, read, find, name) {
+  if (!s.days || !(s.hour >= 0 && s.hour <= 23 && s.minute >= 0 && s.minute <= 59)) return null;
+  const routine = read.routines.find((r) => r.id === s.routine), item = routine ? stockItem(routine, find, name) : null;
+  if (!item) return null;
+  const timing = item.step.timing, timed = !item.plan.extra.length && timing.end === 1 && timing.seconds > 0;
+  const minutes = timed ? Math.max(1, Math.min(1440, Math.round(timing.seconds / 60))) : 0;
+  if (timed) { timing.end = 0; timing.seconds = 0; }
+  item.plan.wait_if_playing = !s.interrupt;
+  return { ...item, h: s.hour, m: s.minute, days: s.days, minutes };
+}
+// "6:00 AM · Mon to Fri · 60 min": a schedule in a line.
+function stockWhen(s) {
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].filter((_, i) => s.days & (1 << i));
+  const days = names.length === 7 ? "Every day" : s.days === 62 ? "Mon to Fri" : s.days === 65 ? "Sat, Sun" : names.join(", ");
+  return `${((s.h + 11) % 12) + 1}:${String(s.m).padStart(2, "0")} ${s.h < 12 ? "AM" : "PM"} · ${days}${s.minutes ? ` · ${s.minutes} min` : ""}`;
+}
 // The pieces of hatch_stock joined: next(offset) gives one reply. The file's bytes, or null where the Hatch has none.
 const unb64 = (text) => Uint8Array.from(atob(String(text || "")), (c) => c.charCodeAt(0));
 const readHatchStock = async (next) => {
@@ -1305,7 +1341,7 @@ const stockFinder = (library, stockFiles) => {
 const HatchModel = { esc, clone, DAYS, FX_MORE, fxOf, recName, recTarget, recTempName, staleRecordings, REC_FETCH_MAX_MS, REC_TEMP_KEEP_MS, REC_PIECE, crcHex, b64, pieceSize, sendPieces, WAV, recAsIs, wavName, wavSize, wavMinutes, wavTooLong, mixMono, wavFile, takeChunk, joinChunks, recClock, recTitle, cutName, daysMask,
   fadeIn, fadeOut, sunriseOf, zoneNow, ymdAdd, ymdDow, nextRun, skipping, onceDone, nextSched,
   appConfigId, capsOf, HATCH_ACTIONS, slugOf, hatchActionPrefixes, actionPrefixFor, HATCH_STEPS, STOCK_DIR, stepFromHatch, stepToHatch, timingToHatch, itemFromHatch, planToHatch, ringSave, schedSave, schedFromHatch,
-  listsFromHatch, readHatchItems, readHatchStock, unb64, stockFinder, STOCK, stockRead, stockInRingOrder, stockFile, stockStep, stockItem, hatchError, musicOf, withMusic, musicFor, musicMatch, musicConfig, MUSIC_PIECES, routineOn, REV_OPS, withRev, hatchReply, slowLight, NOISE, watchIds, LIST_SUFFIXES, changed, TRAVEL_MAX_MS, travelling, travelFromHistory, quietGaps, renderTiles, renderDevCard };
+  listsFromHatch, readHatchItems, readHatchStock, unb64, stockFinder, STOCK, stockRead, stockInRingOrder, stockFile, stockStep, stockItem, stockSchedule, stockWhen, hatchError, musicOf, withMusic, musicFor, musicMatch, musicConfig, MUSIC_PIECES, REV_OPS, withRev, hatchReply, slowLight, NOISE, watchIds, LIST_SUFFIXES, changed, TRAVEL_MAX_MS, travelling, travelFromHistory, quietGaps, renderTiles, renderDevCard };
 /* HATCH-MODEL-END */
 const WITH_SOUND = "With the sound";   // the name of the effect in the Light Effect select of the Hatch
 // The lengths offered for a schedule's slow light, its slow sound and an alarm's snooze.
@@ -1357,7 +1393,6 @@ class HatchApp extends HTMLElement {
   // Card options (all optional; README has the table):
   //   device, ha_header, home_path, logo, ha_base    the first Hatch, the toolbar, the way back, the mark, uploads
   //   catalog_url, art_base, stream_base             where titles, pictures and streamed tracks come from
-  //   spotify                                        true: the Spotify section in Settings on every Hatch
   //   relay { name: label }                          other Home Assistants' Hatches, through the relay integration
   //   place, themes { name: { "--bg": ... } }        this server's own place name; colors while a place is shown
   //   place_var, place_event                         a window variable naming the place to list, and the window
@@ -1426,7 +1461,7 @@ class HatchApp extends HTMLElement {
     let ids;
     if (p) {
       const d = this._devices().find((x) => x.p === p), ma = this._maEntity(p);
-      const autos = [`${p}_touch_ring`, `${p}_spotify_pulse`].map((id) => this._autoEntity(id));
+      const autos = [`${p}_touch_ring`].map((id) => this._autoEntity(id));
       ids = watchIds(scan.byPrefix[p] || [], (d && d.device_id && scan.byDevice[d.device_id]) || [], autos, ma ? [ma.entity_id] : []);
     } else {
       const here = this._devices().filter((d) => !d.site);
@@ -1673,7 +1708,8 @@ class HatchApp extends HTMLElement {
   _basedOn(p, rev) { (this._based || (this._based = {}))[p] = Number.isFinite(rev) ? rev : null; }
   async _hatchLists(p = this._dev) { return listsFromHatch(await readHatchItems((offset) => this._hatchCall("hatch_items", { offset }, p)), this._hatchLib(), this._now()); }
   // The favorites the Hatch's own app left on the card, offered for the touch ring (Settings, Sound and buttons).
-  // this._stock: null (not asked), { p, busy }, { p, none }, { p, error }, or { p, items: [stockItem() + added] }.
+  // this._stock: null (not asked), { p, busy }, { p, none }, { p, error }, or { p, items: [stockItem() + added],
+  // scheds: [stockSchedule() + added] }: the favorites in the old ring's order, then the schedules the app had.
   async _stockLoad(p = this._dev) {
     if (this._stock && this._stock.busy) return;
     this._stock = { p, busy: true }; this._rev++; this._update();
@@ -1685,8 +1721,9 @@ class HatchApp extends HTMLElement {
       else {
         const find = stockFinder(this._library, STOCK_FILE), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const named = (step) => (step.uri ? soundTitle(step.uri) : step.rainbow ? "Rainbow" : (() => { const c = COLORS.find(([, v]) => same(v, step.rgbw)); return c ? `${c[0]} light` : "Light"; })()).slice(0, 24);
-        const items = stockInRingOrder(stockRead(bytes)).map((x) => stockItem(x, find, named)).filter(Boolean);
-        next = items.length ? { p, items } : { p, none: true };
+        const read = stockRead(bytes), items = stockInRingOrder(read).map((x) => stockItem(x, find, named)).filter(Boolean);
+        const scheds = read.schedules.map((x) => stockSchedule(x, read, find, named)).filter(Boolean);
+        next = items.length || scheds.length ? { p, items, scheds } : { p, none: true };
       }
     } catch (err) { next = { p, error: err && err.message ? err.message : "They could not be read" }; }
     if (p !== this._dev) return;   // another Hatch was opened meanwhile
@@ -1704,14 +1741,27 @@ class HatchApp extends HTMLElement {
     if (added) await this._reread().catch(() => this._notRead());
     this._rev++; this._update();
   }
+  // One of the app's schedules into the schedules here. The Hatch says why not (no room left).
+  async _stockAddSched(i) {
+    const k = this._stock, it = k && k.scheds && k.p === this._dev ? k.scheds[i] : null;
+    if (!it || it.added) return;
+    try {
+      await this._hatchDo({ op: "sched_save", name: it.name, h: it.h, m: it.m, days: it.days, minutes: it.minutes, enabled: true, step: it.step, plan: it.plan });
+      it.added = true;
+      await this._reread().catch(() => this._notRead());
+    } catch (err) { this._say(err && err.message ? err.message : "The Hatch said no"); }
+    this._rev++; this._update();
+  }
   _stockLines() {
     const k = this._stock && this._stock.p === this._dev ? this._stock : null;
-    const state = !k ? "Not read yet" : k.busy ? "Reading…" : k.none ? "None on this Hatch" : k.error ? esc(k.error) : `${k.items.length} found`;
+    const state = !k ? "Not read yet" : k.busy ? "Reading…" : k.none ? "None on this Hatch" : k.error ? esc(k.error)
+      : `${k.items.length} found${k.scheds.length ? `, ${k.scheds.length} schedule${k.scheds.length === 1 ? "" : "s"}` : ""}`;
     const about = (it) => [it.step.uri ? esc(soundTitle(it.step.uri)) : "", it.step.on ? (it.step.rainbow ? "rainbow" : `light ${it.step.b}%`) : "", it.plan.extra.length ? `${it.plan.extra.length + 1} steps` : "",
       it.more ? `${it.more} more left out` : "", it.missing.length ? `not on the card: ${esc(it.missing.join(", "))}` : ""].filter(Boolean).join(" · ");
     const rows = !k || !k.items ? "" : k.items.map((it, i) => `<div class="line"><span class="two">${esc(it.name)}<small>${about(it)}</small></span><button class="small ${it.added ? "" : "on"}" data-act="stock-add" data-v="${i}" ${it.added ? "disabled" : ""}>${it.added ? "Added" : "Add"}</button></div>`).join("")
       + (k.items.filter((x) => !x.added).length > 1 ? '<button class="ghost wide" data-act="stock-add" data-v="-1">Add all to the touch ring</button>' : "");
-    return `<div class="line"><span class="two">Hatch app favorites<small>${state}</small></span><button class="small" data-act="stock-read" ${k && k.busy ? "disabled" : ""}>Read</button></div>${rows}`;
+    const scheds = !k || !k.scheds ? "" : k.scheds.map((it, i) => `<div class="line"><span class="two">${esc(it.name)}<small>${stockWhen(it)}${it.missing.length ? ` · not on the card: ${esc(it.missing.join(", "))}` : ""}</small></span><button class="small ${it.added ? "" : "on"}" data-act="stock-sched" data-v="${i}" ${it.added ? "disabled" : ""}>${it.added ? "Added" : "Add schedule"}</button></div>`).join("");
+    return `<div class="line"><span class="two">Hatch app favorites<small>${state}</small></span><button class="small" data-act="stock-read" ${k && k.busy ? "disabled" : ""}>Read</button></div>${rows}${scheds}`;
   }
   // Stores a schedule and returns the entry it is in (for a new one: the entry that was not there before).
   async _putSched(x, entry, p = this._dev) {
@@ -1750,7 +1800,7 @@ class HatchApp extends HTMLElement {
       else { this._ring = { items: [], room: 0, schedRoom: false }; this._scheds = []; this._unread = true; this._readAt = Date.now(); }
       this._rev++; this._update();
       if (lists) this._saveMusic().catch(() => {});
-      this._ensureSpotifyPulse().then(() => { this._rev++; this._update(); }).catch(() => {});
+      this._dropSpotifyPulse().then((gone) => { if (gone) { this._rev++; this._update(); } }).catch(() => {});
     } finally { if (this._loading === p) this._loading = null; }
   }
   // The lists as read, with each step's playlist from what Home Assistant keeps: laid on the lists by the items'
@@ -2032,7 +2082,12 @@ class HatchApp extends HTMLElement {
     const mp = this._id("media_player", "speaker"), sel = this._id("select", "stock_sound");
     const volume = d.volume != null ? d.volume : this._volNow();
     if (op === "uri") { this._nowUri = d.uri; this._nowAt = Date.now(); this._remember(d.uri); }
-    else if (op === "stock") { this._nowUri = null; this._remember(`stock:${d.sound}`); }
+    else if (op === "stock") {
+      // A Hatch whose list has this app's names is given the file: its list then says the name by itself.
+      const file = listNamesFiles(this._st("select", "stock_sound")) && STOCK_FILE[d.sound];
+      if (file) { d = { ...d, uri: STOCK_DIR + file }; this._nowUri = `stock:${d.sound}`; this._nowAt = Date.now(); } else this._nowUri = null;
+      this._remember(`stock:${d.sound}`);
+    }
     else if (op === "stop") this._nowUri = null;
     this._setVol(volume);
     try {
@@ -2366,8 +2421,12 @@ class HatchApp extends HTMLElement {
   _maEntity(p = this._dev) {
     const h = this._hass, scan = this._scan(h, this._site), key = `ma|${p}`;
     if (!scan.lookups.has(key)) {
-      const d = this._devices().find((x) => x.p === p), name = d && d.name;
-      const hit = name && Object.values(h.states).find((x) => x.entity_id.startsWith("media_player.") && x.attributes.mass_player_type && x.attributes.friendly_name === name);
+      // By name: the Hatch's own (the one given it in Home Assistant, or its first) against the player's (its entity's,
+      // or its device's). The shown names first; a Hatch renamed on one side only is still found by the other names.
+      const d = this._devices().find((x) => x.p === p), name = d && d.name, mine = d ? [d.name, d.reg].filter(Boolean) : [];
+      const players = Object.values(h.states).filter((x) => x.entity_id.startsWith("media_player.") && x.attributes.mass_player_type);
+      const names = (x) => { const e = h.entities && h.entities[x.entity_id], dev = e && h.devices && h.devices[e.device_id]; return [x.attributes.friendly_name, dev && dev.name_by_user, dev && dev.name].filter(Boolean); };
+      const hit = (name && players.find((x) => x.attributes.friendly_name === name)) || players.find((x) => names(x).some((n) => mine.includes(n)));
       scan.lookups.set(key, hit ? hit.entity_id : null);
     }
     const id = scan.lookups.get(key);
@@ -2436,60 +2495,16 @@ class HatchApp extends HTMLElement {
       ${n > 8 ? `<input class="search" type="text" data-k="pickq" value="${esc(pk.q)}" placeholder="Search ${n} playlists" aria-label="Search playlists">` : ""}
       <div id="picklist">${this._musicList(pk)}</div>`;
   }
-  // "Pulse with sound" by itself while Music Assistant (Spotify) plays on this Hatch: a small automation, written the
-  // first time the app sees that this Hatch has both a Music Assistant player and the Sound pulse effect. Turning it
-  // off in Settings disables the automation; it is not written again while it exists.
-  async _ensureSpotifyPulse() {
-    const ma = this._maEntity(), light = this._id("light", "night_light"), l = this._hass.states[light], id = `${this._dev}_spotify_pulse`, TAG = "pulse v5";
-    const sel = this._effectSel();
-    if (!ma || !l || !sel || !(((this._hass.states[sel] || {}).attributes || {}).options || []).includes(WITH_SOUND)) return;
-    if (this._autoEntity(id)) {
-      const c = await this._hass.callApi("GET", `config/automation/config/${id}`).catch(() => null);
-      if (c && String(c.description || "").includes(TAG)) return;
-    }
-    const is = (t) => ({ condition: "template", value_template: `{{ ${t} }}` });
-    const quiet = `not is_state('${ma.entity_id}', 'playing')`, pulsing = `is_state('${light}', 'on') and is_state('${sel}', '${WITH_SOUND}')`;
-    // A routine that plays a playlist chose its light (dim and red at bedtime, say): no pulse while the Hatch says
-    // that a routine or a schedule of its own is on (routineOn).
-    const routine = routineOn(this._devEntity("sensor", "routine_step") || this._id("sensor", "routine_step"), this._devEntity("sensor", "schedule_decision") || this._id("sensor", "schedule_decision"));
-    const now = `state_attr('${light}', 'brightness') | int(255)`;
-    await this._hass.callApi("POST", `config/automation/config/${id}`, {
-      alias: `${this._info().name}: pulse with Spotify`, mode: "restart",
-      description: `While Music Assistant (Spotify) plays on this Hatch and its night light is on, the light goes to full brightness and pulses with the sound; when the music stops, the light goes back to steady at the brightness it had. Not while a routine or a schedule of the Hatch is running: its light stays as that set it (${TAG}). Managed by the Hatch app; switch it off in the app's Settings.`,
-      triggers: [
-        { trigger: "state", entity_id: ma.entity_id, to: "playing", id: "start" },
-        { trigger: "state", entity_id: light, to: "on", id: "start" },
-        // Only acts when the run below was lost (Home Assistant restarted during a song): the pulse still ends.
-        { trigger: "state", entity_id: ma.entity_id, from: "playing", for: { seconds: 15 }, id: "tidy" },
-      ],
-      // Conditions here, not in the actions: a trigger that does not pass must not restart a run that is waiting.
-      conditions: [{ condition: "or", conditions: [
-        { condition: "and", conditions: [{ condition: "trigger", id: "start" }, { condition: "state", entity_id: ma.entity_id, state: "playing" },
-            { condition: "state", entity_id: light, state: "on" }, is(`not is_state('${sel}', '${WITH_SOUND}')`), is(`not ${routine}`)] },
-        { condition: "and", conditions: [{ condition: "trigger", id: "tidy" }, is(quiet), is(pulsing)] },
-      ] }],
-      actions: [{ choose: [
-        { conditions: [{ condition: "trigger", id: "start" }],
-          sequence: [
-            // The pulse works downward from the set brightness, so a dim night light barely shows it: go to full for
-            // the music and remember where the light was.
-            { variables: { before: `{{ state_attr('${light}', 'brightness') | int(128) }}` } },
-            { action: "light.turn_on", target: { entity_id: light }, data: { brightness_pct: 100 } },
-            { action: "select.select_option", target: { entity_id: sel }, data: { option: WITH_SOUND } },
-            { wait_template: `{{ ${pulsing} }}`, timeout: { seconds: 5 }, continue_on_timeout: true },
-            { wait_for_trigger: [
-              // A pause between tracks is not the end of the music: three quiet seconds are.
-              { trigger: "template", value_template: `{{ ${quiet} }}`, for: { seconds: 3 } },
-              // The light was turned off, or a favourite or the app ended the pulse: leave the light as they set it.
-              { trigger: "template", value_template: `{{ not (${pulsing}) }}` },
-            ] },
-            { if: [is(`wait.trigger is not none and wait.trigger.idx == '0'`), is(pulsing)],
-              // Back to the earlier brightness, unless someone changed the brightness during the music.
-              then: [{ action: "select.select_option", target: { entity_id: sel }, data: { option: "None" } },
-                { action: "light.turn_on", target: { entity_id: light }, data: { brightness: `{{ before if (${now}) >= 250 else (${now}) }}` } }] },
-          ] },
-      ], default: [{ action: "select.select_option", target: { entity_id: sel }, data: { option: "None" } }] }],
-    });
+  // The light following Spotify was an automation of the app's own until 1.10; it is the light effect "With the
+  // sound" now. What an earlier version wrote is taken away when the Hatch is opened: only the app's own (told by
+  // its description or name), and not in the middle of a song, when it still has the light to put back.
+  async _dropSpotifyPulse() {
+    const id = `${this._dev}_spotify_pulse`, ma = this._maEntity();
+    if (!this._autoEntity(id) || (ma && ma.state === "playing")) return false;
+    const c = await this._hass.callApi("GET", `config/automation/config/${id}`).catch(() => null);
+    if (!c || !(/pulse v\d/.test(String(c.description || "")) || /: pulse with Spotify$/.test(String(c.alias || "")))) return false;
+    await this._hass.callApi("DELETE", `config/automation/config/${id}`);
+    return true;
   }
   _soundNow(p = this._dev, orPaused = false) {
     const m = this._hass.states[`media_player.${p}_speaker`], s = this._hass.states[`select.${p}_stock_sound`], mine = p === this._dev;
@@ -2512,7 +2527,7 @@ class HatchApp extends HTMLElement {
       if (it && it.steps[0].sound_uri &&
           (!s || s.state === "None" || new Date(fav.last_changed) > new Date(s.last_changed))) return this._sname(it.steps[0]);
     }
-    if (s && s.state !== "None") return STOCK_LABEL[s.state] || s.state;
+    if (s && s.state !== "None") return stockShown(s);
     // Music Assistant (Spotify and the like) says what it is playing.
     if (m.attributes.media_title) return [m.attributes.media_title, m.attributes.media_artist].filter(Boolean).join(" · ");
     return "Sound on";
@@ -2933,6 +2948,7 @@ class HatchApp extends HTMLElement {
     else if (a === "scan") this._scanLibrary();
     else if (a === "stock-read") this._stockLoad();
     else if (a === "stock-add") this._stockAdd(Number(v));
+    else if (a === "stock-sched") this._stockAddSched(Number(v));
     else if (a === "addrec") this._chooseRecording();
     else if (a === "rec") this._startRecording();
     else if (a === "recstop") this._stopRecording();
@@ -3385,7 +3401,7 @@ class HatchApp extends HTMLElement {
     if (!Number.isFinite(pct)) return null;
     const n = Math.round(pct), cable = st("binary_sensor", "external_power_present") === "on", base = st("binary_sensor", "wireless_voltage_present") === "on";
     const says = st("binary_sensor", "charger_reports_charging"), charging = says === "on" && n < 100;
-    const bolt = says === undefined || says === "unavailable" || says === "unknown" ? cable || base : says === "on";
+    const bolt = cable || base;   // on power, full or not, as a phone shows it
     const step = Math.max(10, Math.min(100, Math.round(n / 10) * 10)), low = n <= 20, short = `${n}%`;
     // The header shows the level always, green while the Hatch has power; Settings says which.
     if (cable) return { n, charging, bolt, kind: "cable", icon: `mdi:battery-charging-${step}`, text: charging ? `Plugged in · charging ${n}%` : `Plugged in · ${n}%`, short };
@@ -3616,7 +3632,7 @@ class HatchApp extends HTMLElement {
     const m = this._st("media_player", "speaker"), s = this._st("select", "stock_sound");
     if (!m || (m.state !== "playing" && m.state !== "paused")) return "";
     if (this._maPlayer()) return ""; // Music Assistant is playing: none of the listed sounds is
-    return this._nowUri || (s && s.state !== "None" ? `stock:${s.state}` : "");
+    return this._nowUri || stockKeyOf(s);
   }
   // The markup of a list of sounds (hundreds of rows), kept until something it shows changes.
   _pickList(pk, mode) {
@@ -3734,7 +3750,7 @@ class HatchApp extends HTMLElement {
     // do not change the clock's light.
     const followId = this._devEntity("switch", "clock_follows_light"), follow = !!followId && (this._hass.states[followId] || {}).state === "on";
     const cb = clock.attributes.brightness ? Math.round(clock.attributes.brightness / 2.55) : 50, txt = g("text", "display_text");
-    this._entries(); const arch = this._archived || [], spAuto = this._autoEntity(`${this._dev}_spotify_pulse`);
+    this._entries(); const arch = this._archived || [];
     const capId = this._devEntity("number", "loudest_volume"), cap = capId ? Math.round(Number(this._hass.states[capId].state) || 100) : 100;
     const shakeId = this._devEntity("select", "shake"), shake = shakeId ? this._hass.states[shakeId] : null;
     const why = g("sensor", "restart_reason"), free = Number(g("sensor", "memory_free"));
@@ -3762,6 +3778,7 @@ class HatchApp extends HTMLElement {
         <div class="row"><ha-icon icon="mdi:volume-high"></ha-icon><input type="range" min="10" max="100" step="5" value="${cap}" data-k="volcap" data-label="lcap" aria-label="Loudest volume"><span id="lcap" class="val">${cap}%</span></div>
         ` : ""}
         ${this._switch("Loop sounds", this._id("switch", "loop_sound"), this._is("switch", "loop_sound"))}
+        ${(() => { const e = this._devEntity("switch", "spoken_messages"), st = e && this._hass.states[e]; return st && st.state !== "unavailable" ? this._switch("Spoken messages", e, st.state === "on") : ""; })()}
         <div class="line"><span>${this._library ? `${this._library.length} sounds on this Hatch's card` : "Not read from this Hatch yet"}</span><button class="small" data-act="scan">${this._library ? "Read again" : "Read list"}</button></div>
         ${arch.length ? `<div class="line"><span class="two">Archive<small>${arch.length} near-duplicate${arch.length === 1 ? "" : "s"} kept out of the lists</small></span><button class="small" data-act="archui" aria-expanded="${!!this._showArch}">${this._showArch ? "Hide" : "Show"}</button></div>
         ${this._showArch ? `<ul class="arch">${arch.map((x) => `<li><b>${esc(x.name)}</b><small>${esc(x.why)}${x.kept ? ` · kept: ${esc(x.kept)}` : ""}</small></li>`).join("")}</ul>
@@ -3780,10 +3797,6 @@ class HatchApp extends HTMLElement {
         <button class="primary" data-act="nightsave" ${same ? "disabled" : ""}>${same ? "Saved" : "Save"}</button>`;
         })() : ""}
         <button class="ghost" style="margin-top:10px" data-act="nightcap"><ha-icon icon="mdi:lightbulb-night"></ha-icon>Use the light as it is now</button>
-      </section>`] : null,
-      this._config.spotify === true || this._maEntity() ? ["spotify", "Spotify", "mdi:spotify", spAuto ? `Light moves with it: ${this._hass.states[spAuto].state === "on" ? "On" : "Off"}` : "", () => `      <section>
-        ${spAuto ? this._switch("Light moves with Spotify", spAuto, this._hass.states[spAuto].state === "on") : ""}
-        <p class="hint flat">In the Spotify app, open the device list and choose <b>${esc(d.name)}</b>.</p>
       </section>`] : null,
       fw ? ["updates", "Updates", "mdi:tray-arrow-down", `${fw.attributes.installed_version || ""}${fw.attributes.in_progress ? " · Installing" : fw.state === "on" ? ` · ${fw.attributes.latest_version || ""} ready` : " · Up to date"}`, () => {
         const up = fwId, au = this._devEntity("switch", "automatic_updates"), ea = this._devEntity("switch", "early_updates"), tr = this._devEntity("sensor", "firmware_trial"), u = fw;
@@ -3808,6 +3821,8 @@ class HatchApp extends HTMLElement {
           <dt>Charging</dt><dd>${text}</dd>` : ""; })()}
           <dt>Power fault</dt><dd>${g("binary_sensor", "power_owner_fault") === "on" ? "FAULT" : "None"}</dd>` : `<dt>Power</dt><dd>Plugged in</dd>`; })()}
           <dt>Wi-Fi signal</dt><dd>${Math.round(Number(g("sensor", "wi_fi_signal"))) || "n/a"} dBm</dd>
+          ${(() => { const id = this._devEntity("sensor", "ip_address"), ip = id ? String(this._hass.states[id].state) : "";
+            return /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? `<dt>Address</dt><dd><a href="http://${ip}/" target="_blank" rel="noopener">${ip}</a></dd>` : ""; })()}
           <dt>Running for</dt><dd>${upTxt}</dd>
           ${why && why !== "unknown" && why !== "unavailable" ? `<dt>Last start</dt><dd>${esc(why)}</dd>` : ""}
           ${free > 0 ? `<dt>Memory free</dt><dd>${Math.round(free / 1024)} kB</dd>` : ""}
