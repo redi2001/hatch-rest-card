@@ -21,7 +21,10 @@ One file. Titles, lengths and cover art for the sounds are included.
 - The Spoken messages switch and the Hatch's address in About: firmware 2026.12.63 or newer.
 - With firmware 2026.12.63 or newer, use card 1.15.0 or newer: the Hatch's sound list has the card's names from
   that firmware on, and an older card asks for White Noise, Water and Brahms Lullaby by names the list no longer has.
-- Card 1.23.1 shares the step editor and button settings with the Hatch's own page. With firmware
+- Card 1.23.2 keeps two independent switches for each button in Settings → Buttons → Program buttons.
+  **Hatch action** runs the built-in action. **Send to Home Assistant** reports the press to automations.
+  For the touch ring to control Home Assistant alone, switch off **Hatch action** and leave **Send to Home Assistant** on.
+- The card shares the step editor and button settings with the Hatch's own page. With firmware
   2026.12.68.9 or newer, Settings → Recent shows the last 32 events since restart, and Settings → Clock
   includes the Hatch's timezone. Choosing Automatic returns to the timezone supplied by Home Assistant
   when available. Earlier firmware uses the Home Assistant logbook for Recent.
