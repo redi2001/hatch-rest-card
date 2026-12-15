@@ -1,4 +1,4 @@
-/* Hatch card 1.15.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.23.1. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -24,7 +24,7 @@
  * household wants different is a card option (setConfig), never an edit here.
  */
 /* ===== app-kit.js: the page parts every screen shares, inlined by build.mjs ===== */
-const { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, ask, morph, swapPage, nudge, bar, tabs, BAR_CSS, TABS_CSS, PAGE_CSS, TOAST_CSS } = (() => {
+const { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, ask, morph, swapPage, nudge, bar, BAR_CSS, PAGE_CSS, TOAST_CSS } = (() => {
 const KIT_VERSION = "1.1.0";
 const BG = "#0a1429";
 const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -333,11 +333,11 @@ const ASK_CSS = `
 .kit-ask.typed .sheet{border-radius:24px;padding-bottom:20px}
 @media (min-width:700px){.kit-ask{align-items:center;padding:0 16px}.kit-ask .sheet{border-radius:24px;padding-bottom:22px}}
 `;
-return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, ask, morph, swapPage, nudge, bar, tabs, BAR_CSS, TABS_CSS, PAGE_CSS, TOAST_CSS };
+return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, ask, morph, swapPage, nudge, bar, BAR_CSS, PAGE_CSS, TOAST_CSS };
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.15.0";
+const VERSION = "1.23.1";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
@@ -381,7 +381,7 @@ let ART_BASE = "", NO_ART = new Set();
 const artBase = (v) => { const s = String(v || "").trim(); return !s ? "" : s.endsWith("/") ? s : `${s}/`; };
 const hasArt = (file) => !!(ART_BASE && file);
 const artUrl = (file) => `${ART_BASE}${encodeURIComponent(file)}.jpg`;
-const artImg = (file, cls) => `<img class="${cls}" loading="lazy" decoding="async" alt="" src="${esc(artUrl(file))}" onerror="this.style.visibility='hidden'">`;
+const artImg = (file, cls) => `<img class="${cls}" loading="lazy" decoding="async" alt="" src="${esc(artUrl(file))}">`;
 const STOCK_LABEL = Object.fromEntries(BASICS.filter((b) => b.stock).map((b) => [b.stock, b.name]).concat(CLASSICS.map(([n, o]) => [o, n])));
 // The Hatch's sound list ("Stock Sound") comes in two forms. Before firmware 2026.12.63 its choices are the
 // first-generation names above (SOUNDS), and Ocean, Rain and Birds are the older recordings. From 2026.12.63 its
@@ -399,7 +399,6 @@ const stockShown = (sel) => (listNamesFiles(sel) ? sel.state : STOCK_LABEL[sel.s
 // Library tracks that are NOT on the card: [file, title, seconds, group, narrator or author]. They are played
 // from an address instead. STREAM_BASE is Hatch's own server; card option `stream_base` names another one.
 // The list comes with the catalogue (loadCatalog).
-const STREAM_BASE = "https://images.hatchbaby.com/content/windDowns/";
 let STREAMS = [];
 // Color handling.
 // What the LEDs get. The original firmware multiplies a color's four numbers (red, green, blue, white, 0-65535 each)
@@ -437,14 +436,14 @@ const RAINBOW_CSS = "linear-gradient(180deg,#8a3cff,#2f6bff,#22d37a,#ffd84a,#ff8
 // have it. Candle and Ocean bring their own colors; Breathing is the step's color swelling and fading.
 const CANDLE_CSS = "radial-gradient(circle at 50% 70%,#ffe9a8,#ff9a2a 50%,#b93b0a)", OCEAN_CSS = "linear-gradient(180deg,#1436c9,#14a3ad,#46d69c)", BREATH_CSS = "radial-gradient(circle,var(--c) 30%,transparent 72%)", SOUND_CSS = "url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cg%20stroke=%27%230008%27%20stroke-width=%273.6%27%3E%3Cpath%20d=%27M4%209.5h3l4.5-4v13l-4.5-4H4z%27/%3E%3Cpath%20d=%27M15%209a4.2%204.2%200%200%201%200%206M17.8%206.5a8%208%200%200%201%200%2011%27/%3E%3C/g%3E%3Cg%20stroke=%27%23fff%27%20stroke-width=%271.8%27%3E%3Cpath%20d=%27M4%209.5h3l4.5-4v13l-4.5-4H4z%27%20fill=%27%23fff%27/%3E%3Cpath%20d=%27M15%209a4.2%204.2%200%200%201%200%206M17.8%206.5a8%208%200%200%201%200%2011%27/%3E%3C/g%3E%3C/svg%3E) center/62% no-repeat,var(--c)";
 const AURORA_CSS = "linear-gradient(180deg,#22d36a,#19b3c9,#8a3cff)", SUNSET_CSS = "linear-gradient(180deg,#ff8a2a,#ff3b7a,#8a3cd9)", TWINKLE_CSS = "radial-gradient(circle at 30% 32%,#fff 0 9%,transparent 10%),radial-gradient(circle at 68% 62%,#fff 0 7%,transparent 8%),var(--c)";
-// [name, its own colors as CSS ("" for an effect in the light's own color)], in the order they are offered.
+// [name, its own colors as CSS ("" for an effect in the light's own color), how a dot in the light's color shows it],
+// in the order they are offered. (The same table as the Hatch's own page's: the editor is drawn from it.)
 const FX = { rainbow: ["Rainbow", RAINBOW_CSS], candle: ["Candle", CANDLE_CSS], ocean: ["Ocean", OCEAN_CSS], aurora: ["Aurora", AURORA_CSS], sunset: ["Sunset", SUNSET_CSS],
-  breathing: ["Breathing", ""], twinkle: ["Twinkle", ""], sound: ["With the sound", ""] };
+  breathing: ["Breathing", "", BREATH_CSS], twinkle: ["Twinkle", "", TWINKLE_CSS], sound: ["With the sound", "", SOUND_CSS] };
 // Effects in the light's own color: a new color keeps them going.
 const OWN_FX = ["breathing", "twinkle", "sound"];
 const setFx = (s, k) => { s.rainbow = k === "rainbow"; if (FX_MORE.includes(k)) s.effect = k; else delete s.effect; };
 const fxCss = (k, rgbw, swatch) => (FX[k] && FX[k][1] ? `background:${FX[k][1]}` : OWN_FX.includes(k) ? `--c:${cssColor(rgbw)};background:${k === "sound" && swatch ? SOUND_CSS : k === "twinkle" ? TWINKLE_CSS : BREATH_CSS}` : `--c:${cssColor(rgbw)}`);
-const DURATIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 // Sounds on the Hatch's SD card beyond the 12 the firmware lists. They are played by address
 // (hatch-library:///folder/file). KINDS are the groups the sound browser shows.
 const KINDS = ["Basics", "Sleep", "Stories", "Music", "Meditation", "Wake-ups", "My recordings"];
@@ -460,7 +459,6 @@ const REC_SOURCE_MAX = 100 * 1024 * 1024;   // the largest file the browser is a
 const guessKind = (file) => (/TTR|Morning|Wake|Rise|Alarm/i.test(file) ? 5 : /Noise|Rain|Creek|Ocean|Wind|Water|Fan|Storm|Stream|Wave/i.test(file) ? 1
   : /Stor(y|ies)|Tale/i.test(file) ? 2 : /Meditat|Breath|Calm|Relax/i.test(file) ? 4 : 3);
 // Not sounds: Hatch's silent placeholder, a test tone, an empty file and two factory test files some cards carry.
-const LIB_SKIP = /^(noSound\.wav|153_testcomplete16\.wav|Yin_for_Quiet_Mind_20200303\.mp3|2\.wav|Test1\.wav)$/i;
 // File name -> [title, seconds, group (index into KINDS), narrator or author]. Kept in catalog.json, never in this file:
 // { "catalog": { file: [title, seconds, group, by] }, "streams": [[file, title, seconds, group, by]], "no_art": [file] }.
 // It is read from beside this file, then from the CDN, or from the address card option `catalog_url` names.
@@ -471,13 +469,11 @@ const loadCatalog = (urls) => {
   const key = urls.join(" ");
   if (!urls.length || CAT_KEY === key) return Promise.resolve(false);
   CAT_KEY = key;
-  const row = (r) => [String(r[0] ?? ""), Number(r[1]) || 0, Math.min(KINDS.length - 1, Math.max(0, Math.round(Number(r[2]) || 0))), String(r[3] ?? "")];
   const take = (j, url) => {
-    const cat = {};
-    for (const [f, r] of Object.entries((j && j.catalog) || {})) if (Array.isArray(r) && r[0]) cat[f] = row(r);
-    CATALOG = cat;
-    STREAMS = (Array.isArray(j && j.streams) ? j.streams : []).filter((r) => Array.isArray(r) && r[0] && r[1]).map((r) => [String(r[0]), ...row(r.slice(1))]);
-    NO_ART = new Set((Array.isArray(j && j.no_art) ? j.no_art : []).map(String));
+    const data = soundCatalog(j || {});
+    CATALOG = data.catalog;
+    STREAMS = data.streams;
+    NO_ART = data.noArt;
     CAT_BASE = url.split("?")[0].replace(/[^/]*$/, "");
     CAT_REV++;
     return true;
@@ -495,17 +491,28 @@ const prettyName = (file) => {
   return rise ? `${s} (time to rise)` : s;
 };
 const fmtLen = (sec) => (sec >= 3600 ? `${Math.floor(sec / 3600)} hr${Math.round((sec % 3600) / 60) ? ` ${Math.round((sec % 3600) / 60)} min` : ""}` : sec >= 60 ? `${Math.round(sec / 60)} min` : "");
+/* PAGE-PART-BEGIN archive.js: shared sound list rules */
 // Small inline icons for the long sound lists (hundreds of rows; lighter than an icon element per row).
-const svgIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const svgIcon = (d) => `<svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;   // a filled picture (the page's own are line drawings: svg.f)
 const I_STAR = svgIcon("M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z");
 const I_STAR_O = svgIcon("M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z");
 const I_PLAY = svgIcon("M8 5v14l11-7z");
 const I_NOTE = svgIcon("M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z");
-const I_VOL = svgIcon("M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z");
-const TIMERS = [15, 30, 60, 90, 120];
-// Fades, as the original firmware did them: every volume change takes 400 ms and the light glides between colors.
-const FADE = 1, FADE_OFF = 2, VOL_FADE_MS = 400, VOL_STEPS = 5, VOL_FLOOR = 0.02;
-const I_PAUSE = svgIcon("M6 5h4v14H6zm8 0h4v14h-4z");
+const LIB_SKIP = /^(noSound\.wav|153_testcomplete16\.wav|Yin_for_Quiet_Mind_20200303\.mp3|2\.wav|Test1\.wav)$/i;
+const STREAM_BASE = "https://images.hatchbaby.com/content/windDowns/";
+// A stream is a single file under the configured source. The browser never fetches the audio.
+function soundCatalog(j) {
+  const row = (r) => [String(r[0] ?? ""), Number(r[1]) || 0, Math.min(KINDS.length - 1, Math.max(0, Math.round(Number(r[2]) || 0))), String(r[3] ?? "")];
+  const catalog = Object.create(null);
+  for (const [file, r] of Object.entries(j.catalog || {})) {
+    if (Array.isArray(r) && r[0]) catalog[file] = row(r);
+  }
+  const streams = (Array.isArray(j.streams) ? j.streams : [])
+    .filter((r) => Array.isArray(r) && typeof r[0] === "string" && /^[a-z0-9_-][a-z0-9_.-]*$/i.test(r[0]) && r[1])
+    .map((r) => [r[0], ...row(r.slice(1))]);
+  return { catalog, streams, noArt: new Set((Array.isArray(j.no_art) ? j.no_art : []).map(String)) };
+}
+
 // Near-duplicates kept out of the lists: [archived, kept instead, why]. An id is a path on the card, "stock:<name>" for one
 // of the twelve built-in sounds, or the file name of a streamed track. A sound is only archived on a Hatch that has the
 // one kept instead, so nothing disappears from a Hatch whose card holds less.
@@ -545,6 +552,61 @@ const ARCHIVE = [
 ];
 const WHY = { copy: "The same file is on the card twice", older: "An older version of the same track", noart: "A second recording, without artwork",
   basic: "The older recording of a Basics sound", name: "Shares its name with a Basics sound", loop: "An hour-long loop of a track on the card, which repeats anyway" };
+
+function soundArchive(map, keyOf) {
+  const gone = new Map();
+  for (const [id, keep, why] of ARCHIVE) {
+    const x = map.get(keyOf(id)), k = map.get(keyOf(keep));
+    if (x && k) gone.set(keyOf(id), { name: x.name, why: WHY[why], kept: k.name === x.name ? "" : k.name });
+  }
+  const rows = [...gone.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  return { gone, rows };
+}
+
+function archiveLine(arch, open, action, esc) {
+  return `${arch.length ? `<div class="line"><span class="two">Archive<small>${arch.length} near-duplicate${arch.length === 1 ? "" : "s"} kept out of the lists</small></span><button class="small" ${action}="archui" aria-expanded="${!!open}">${open ? "Hide" : "Show"}</button></div>
+        ${open ? `<ul class="arch">${arch.map((x) => `<li><b>${esc(x.name)}</b><small>${esc(x.why)}${x.kept ? ` · kept: ${esc(x.kept)}` : ""}</small></li>`).join("")}</ul>
+        ` : ""}` : ""}`;
+}
+
+function filterSounds(all, kind, query, stars) {
+  const q = query.trim().toLowerCase();
+  const byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: "base" });
+  if (q) return all.filter((x) => `${x.name} ${x.who} ${KINDS[x.kind]}`.toLowerCase().includes(q)).sort(byName);
+  if (kind === "star") return all.filter((x) => stars.has(x.key || x.uri)).sort(byName);
+  return all.filter((x) => x.kind === Number(kind));
+}
+
+function soundRows(list, { action, choose, query, kind, stars, mark, picture, recordingMenu, menu }) {
+  const letters = !query && list.length > 40, mixed = query || kind === "star";
+  let out = `<p class="count">${list.length} ${list.length === 1 ? "sound" : "sounds"}</p>`, letter = "";
+  for (const x of list) {
+    if (letters) {
+      const initial = (x.name[0] || "").normalize("NFD")[0] || "";
+      const next = /[a-z]/i.test(initial) ? initial.toUpperCase() : "#";
+      if (next !== letter) { letter = next; out += `<div class="letter">${letter}</div>`; }
+    }
+    const key = x.key || x.uri, star = stars.has(key);
+    const sub = [fmtLen(x.sec), x.who, x.stream ? "streams" : "", mixed ? KINDS[x.kind] : ""].filter(Boolean).join(" · ");
+    const showMenu = recordingMenu && x.rec;
+    const expanded = menu === "c" + key;
+    out += `<div class="prow ${x.rec ? "rec" : ""} ${mark === key ? "sel" : ""}">
+      <button class="pmain" ${action}="${action === "data-a" ? "sound" : "pick"}" data-v="${esc(key)}"><span class="pth">${choose ? I_NOTE : I_PLAY}${picture(x)}</span>
+      <span class="ptxt"><span class="pt">${esc(x.name)}</span>${sub ? `<span class="ps">${esc(sub)}</span>` : ""}</span></button>
+      ${choose ? `<button class="iconbtn" ${action}="preview" data-v="${esc(key)}" aria-label="Play ${esc(x.name)} on the Hatch">${I_PLAY}</button>` : ""}
+      <button class="iconbtn star ${star ? "on" : ""}" ${action}="star" data-v="${esc(key)}" aria-label="${star ? "Remove the star from" : "Star"} ${esc(x.name)}" aria-pressed="${star}">${star ? I_STAR : I_STAR_O}</button>
+      ${showMenu ? `<button class="iconbtn" ${action}="menu" data-v="c${esc(key)}" aria-label="More for ${esc(x.name)}" aria-expanded="${expanded}">${I.dots}</button>
+        ${expanded ? `<div class="menu"><button ${action}="recname" data-v="${esc(key)}">${I.pencil}Rename</button>
+        <button class="danger" ${action}="recdel" data-v="${esc(key)}">${I.trash}Delete</button></div>` : ""}` : ""}</div>`;
+  }
+  return out;
+}
+/* PAGE-PART-END archive.js */
+const I_VOL = svgIcon("M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z");
+const TIMERS = [15, 30, 60, 90, 120];
+// Fades, as the original firmware did them: every volume change takes 400 ms and the light glides between colors.
+const FADE = 1, FADE_OFF = 2, VOL_FADE_MS = 400, VOL_STEPS = 5, VOL_FLOOR = 0.02;
+const I_PAUSE = svgIcon("M6 5h4v14H6zm8 0h4v14h-4z");
 
 // The color to draw for a light. One of the named lights: Hatch's own swatch (what comes back from the Hatch can be
 // a step off what was sent, hence "close to"). Anything else, such as a color from the slider: worked out from its mix.
@@ -590,17 +652,6 @@ const fmtDur = (steps) => {
   const base = !total ? "Stays on" : forever ? `${fmtMin(total)}, then stays on` : fmtMin(total);
   return steps.length > 1 ? `${steps.length} steps · ${base}` : base;
 };
-const newStep = () => ({ light_on: true, rgbw: [255, 0, 0, 0], brightness: 30, sound: "None", volume: 30, minutes: null });
-// Where the Hatch puts its clock while the clock follows the light (firmware: follow_step in favorites.h): one of the
-// display's 21 steps, here as the percent the clock's slider shows for it. Light off: step 5.
-const followStep = (on, pct) => {
-  const b = Math.min(1, (Number(pct) || 0) / 100);
-  if (!on || !(b > 0)) return 5;
-  const level = Math.max(1, Math.min(15, Math.floor(Math.pow(0.004 + 0.996 * b * b, 1 / 2.8) * 15 + 0.5)));
-  return level <= 1 ? 5 : 6 + Math.floor(((level - 2) * 14 + 6) / 13);
-};
-const stepPct = (step) => Math.round((step + 0.5) / 21 * 100);
-const autoClock = (s) => stepPct(followStep(s.light_on, s.brightness));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A Hatch on another Home Assistant, worked by way of this one: every request goes through a relay integration
 // (hatch_relay; used only when card option `relay` names the other places), which passes Hatch requests on and
@@ -646,6 +697,9 @@ class FarSite {
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const DAYS = [["sun", "S"], ["mon", "M"], ["tue", "T"], ["wed", "W"], ["thu", "T"], ["fri", "F"], ["sat", "S"]];
+// The picture of each group of Settings: the Hatch's own page's.
+const SET_ICON = { get clock() { return I.clock; }, get lock() { return I.lock; }, get sound() { return I.vol; }, get updates() { return I.get; }, get about() { return I.info; }, get recent() { return I.list; } };
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 // The light effects a step can keep besides the rainbow, and the one a step has ("" for none).
 const FX_MORE = ["candle", "ocean", "aurora", "sunset", "breathing", "twinkle", "sound"];
 const fxOf = (s) => (!s.light_on ? "" : s.rainbow ? "rainbow" : FX_MORE.includes(s.effect) ? s.effect : "");
@@ -1197,7 +1251,7 @@ const quietGaps = (ev) => {
 
 /* ----- markup that carries names from outside (a card's file names, Home Assistant's names) ----- */
 // The Basics tiles. `picture(x)` gives the tile's picture as markup, or "" for the icon.
-const renderTiles = (list, playing, picture) => `<div class="tiles">${list.map((x) => `<button class="stile ${playing === x.key ? "sel" : ""}" data-act="pick" data-v="${esc(x.key)}"><span class="sq">${picture(x) || `<ha-icon icon="${esc(x.icon)}"></ha-icon>`}</span><span>${esc(x.name)}</span></button>`).join("")}</div>`;
+const renderTiles = (list, playing, picture) => `<div class="tiles">${list.map((x) => `<button class="stile ${playing === x.key ? "sel" : ""}" data-act="pick" data-v="${esc(x.key)}"><span class="sic">${I.music}${picture(x)}</span><span>${esc(x.name)}</span></button>`).join("")}</div>`;
 // One Hatch in the list. `lamp` is a CSS color, `power` markup made by the app.
 const renderDevCard = (d, o) => `<button class="devcard" data-act="open" data-v="${esc(d.p)}"><span class="lamp ${o.on ? "lit" : ""}" style="--c:${esc(o.lamp)}"></span>
         <span class="dn"><b>${esc(d.name)}</b><small>${esc(o.status)}</small></span>${o.power || ""}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
@@ -1338,17 +1392,486 @@ const stockFinder = (library, stockFiles) => {
   return (file) => by.get(String(file).toLowerCase()) || "";
 };
 
-const HatchModel = { esc, clone, DAYS, FX_MORE, fxOf, recName, recTarget, recTempName, staleRecordings, REC_FETCH_MAX_MS, REC_TEMP_KEEP_MS, REC_PIECE, crcHex, b64, pieceSize, sendPieces, WAV, recAsIs, wavName, wavSize, wavMinutes, wavTooLong, mixMono, wavFile, takeChunk, joinChunks, recClock, recTitle, cutName, daysMask,
+/* ----- Settings, Buttons: drawn from the Hatch's own page's file (see tools/page_parts.mjs) ----- */
+/* PAGE-PART-BEGIN zones.js: shared clock fields and timezone rules */
+/* ---------- timezones ---------- */
+const US = [[3, 2, 0, 7200], [11, 1, 0, 7200]], H = 3600;
+const EU = (std) => [[3, 5, 0, 3600 - std], [10, 5, 0, 7200 - std]];   // the change is at 01:00 UTC everywhere
+const ZONES = [
+  ["Eastern (New York)", 5 * H, 4 * H, ...US, "America/New_York America/Detroit America/Toronto"], ["Central (Chicago)", 6 * H, 5 * H, ...US, "America/Chicago"],
+  ["Mountain (Denver)", 7 * H, 6 * H, ...US, "America/Denver America/Boise"], ["Arizona (no summer time)", 7 * H, 0, 0, 0, "America/Phoenix"], ["British Columbia (Vancouver)", 7 * H, 0, 0, 0, "America/Vancouver"],
+  ["Pacific (Los Angeles)", 8 * H, 7 * H, ...US, "America/Los_Angeles"], ["Alaska", 9 * H, 8 * H, ...US, "America/Anchorage"], ["Hawaii", 10 * H, 0, 0, 0, "Pacific/Honolulu"],
+  ["Atlantic (Halifax)", 4 * H, 3 * H, ...US, "America/Halifax"], ["Mexico City", 6 * H, 0, 0, 0, "America/Mexico_City"], ["Alberta (Edmonton)", 6 * H, 0, 0, 0, "America/Edmonton"], ["Manitoba (Winnipeg)", 5 * H, 0, 0, 0, "America/Winnipeg"], ["São Paulo, Buenos Aires", 3 * H, 0, 0, 0, "America/Sao_Paulo America/Argentina/Buenos_Aires"],
+  ["UK, Ireland, Portugal", 0, -H, ...EU(0), "Europe/London Europe/Dublin Europe/Lisbon"], ["Central Europe (Paris, Berlin)", -H, -2 * H, ...EU(-H), "Europe/Paris Europe/Berlin Europe/Madrid Europe/Rome Europe/Amsterdam Europe/Stockholm Europe/Vienna Europe/Zurich Europe/Warsaw Europe/Brussels Europe/Copenhagen Europe/Oslo Europe/Prague"],
+  ["Eastern Europe (Helsinki, Athens)", -2 * H, -3 * H, ...EU(-2 * H), "Europe/Helsinki Europe/Athens Europe/Kyiv Europe/Bucharest"], ["South Africa", -2 * H, 0, 0, 0, "Africa/Johannesburg"],
+  ["Gulf (Dubai)", -4 * H, 0, 0, 0, "Asia/Dubai"], ["India", -5.5 * H, 0, 0, 0, "Asia/Kolkata Asia/Calcutta"], ["China, Singapore, Perth", -8 * H, 0, 0, 0, "Asia/Shanghai Asia/Singapore Australia/Perth Asia/Hong_Kong Asia/Manila"],
+  ["Japan, Korea", -9 * H, 0, 0, 0, "Asia/Tokyo Asia/Seoul"], ["Sydney, Melbourne", -10 * H, -11 * H, [10, 1, 0, 7200], [4, 1, 0, 10800], "Australia/Sydney Australia/Melbourne Australia/Hobart"],
+  ["Brisbane", -10 * H, 0, 0, 0, "Australia/Brisbane"], ["Adelaide", -9.5 * H, -10.5 * H, [10, 1, 0, 7200], [4, 1, 0, 10800], "Australia/Adelaide"], ["New Zealand", -12 * H, -13 * H, [9, 5, 0, 7200], [4, 1, 0, 10800], "Pacific/Auckland"],
+  ["UTC", 0, 0, 0, 0, "UTC Etc/UTC"],
+];
+const zoneBody = (z) => (z[3] ? { label: z[0], std: z[1], dst: z[2], start: z[3], end: z[4] } : { label: z[0], std: z[1] });
+// A timezone's rule as the Hatch writes it (zone_book.h, posix()): how the page finds the name of a timezone the Hatch
+// has without one (Home Assistant's, the firmware's own). No name: the rule itself is shown.
+const zoneRule = (z) => {
+  const clock = (s) => { const a = Math.abs(s), two = (n) => String(n).padStart(2, "0"); return (s < 0 ? "-" : "") + Math.floor(a / 3600) + (a % 60 ? `:${two(Math.floor(a / 60) % 60)}:${two(a % 60)}` : a % 3600 ? `:${two(Math.floor(a / 60) % 60)}` : ""); };
+  const name = (w) => { const a = Math.abs(w), two = (n) => String(n).padStart(2, "0"); return `<${w > 0 ? "-" : "+"}${two(Math.floor(a / 3600))}${Math.floor(a / 60) % 60 ? two(Math.floor(a / 60) % 60) : ""}>`; };
+  const rule = (r) => `M${r[0]}.${r[1]}.${r[2]}${r[3] !== 7200 ? "/" + clock(r[3]) : ""}`;
+  return name(z[1]) + clock(z[1]) + (z[3] ? `${name(z[2])}${clock(z[2])},${rule(z[3])},${rule(z[4])}` : "");
+};
+const zoneNamed = (rule) => ZONES.filter((x) => zoneRule(x) === rule).map((x) => x[0]).join(" / ") || rule;
+// What the Hatch's timezone is called, and in a word who said it.
+const zoneName = (t) => t.zone || zoneNamed(t.rule || "");
+const ZONE_FROM = { page: "Chosen here", ha: "From Home Assistant", browser: "From the phone it was set up with", original: "From Hatch's app", built: "Built in" };
+const browserZone = () => { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return ZONES.find((z) => z[5].split(" ").includes(tz)) || null; } catch (e) { return null; } };
+
+// Both screens use the clock the Hatch reports, including the source of its timezone.
+function zoneFields(t, use24, connected, attr) {
+  if (!t || !t.zone_from) return "";
+  const z = zoneName(t), mine = browserZone(), pad = (n) => String(n).padStart(2, "0");
+  const hour12 = (h, m) => `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+  return `<label class="field">Timezone<select data-k="zone"><option value="">${esc(z)}</option>${t.zone_from === "page" ? `<option value="@auto">Automatic${t.ha ? ` (Home Assistant: ${esc(zoneNamed(t.ha))})` : connected ? " (Home Assistant)" : ""}</option>` : ""}${ZONES.filter((x) => x[0] !== z).map((x, i) => `<option value="${esc(x[0])}">${esc(x[0])}</option>`).join("")}</select></label>
+      <p class="hint flat" id="zone-from">${ZONE_FROM[t.zone_from] || ""}${t.zone_from === "page" && t.ha ? ` · Home Assistant: ${esc(zoneNamed(t.ha))}` : ""}</p>
+      ${mine && mine[0] !== z ? `<button class="ghost wide" ${attr}="zonehere">Use this phone's: ${esc(mine[0])}</button>` : ""}
+      <p class="hint flat">${t.valid ? `The Hatch's clock says ${use24 ? pad(t.h) + ":" + pad(t.m) : hour12(t.h, t.m)}, ${DAY_NAMES[(t.dow + 6) % 7]}.` : "The Hatch doesn't know the time yet."}</p>
+      ${t.valid ? "" : `<button class="ghost wide" ${attr}="timehere">Set time from this phone</button>`}`;
+}
+/* PAGE-PART-END zones.js */
+/* PAGE-PART-BEGIN recent.js: shared device history */
+function recentList(r, stemTitle) {
+  if (!r) return "";
+  if (!r.recent.length) return '<p class="hint flat">Nothing yet since the Hatch started.</p>';
+  const when = (x) => x.at ? new Date(x.at * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
+    : `${Math.max(0, Math.round((r.up - x.up) / 60))} min ago`;
+  return `<ul class="recent">${r.recent.map((x) => `<li><b>${esc(x.what.replace(/^Played (.+)$/, (m, f) => `Played ${stemTitle(f)}`))}</b><small>${esc(x.who)} · ${esc(when(x))}</small></li>`).join("")}</ul>`;
+}
+function recentSection(r, stemTitle, attr) {
+  return `<section>${recentList(r, stemTitle)}<button class="ghost wide" ${attr}="recent">${r ? "Refresh" : "Show what happened lately"}</button></section>`;
+}
+/* PAGE-PART-END recent.js */
+/* PAGE-PART-BEGIN icons.js: the Hatch's own page's file, word for word (firmware repository, esphome/components/hatch_web/page/). Not edited here: tools/page_parts.mjs puts it in. */
+// The page's pictures: line drawings on a 24 by 24 grid, in the color of the text around them. SHARED word for word
+// with the Home Assistant card (which carries this file between two marks; nothing of the page is used here).
+//   svg(d, filled)   d: paths, with "|" between them; a part that starts with "c" is a circle ("ccx=12 cy=5 r=1.6").
+const svg = (d, f) => `<svg viewBox="0 0 24 24" aria-hidden="true"${f ? ' class="f"' : ""}>${d.split("|").map((p) => (p[0] === "c" ? `<circle ${p.slice(1).replace(/(\w+)=([\d.]+)/g, '$1="$2"')}/>` : `<path d="${p}"/>`)).join("")}</svg>`;
+const I = {
+  copy: svg("M8 8h12v13H8z|M4 16V3h11"),
+  mic: svg("M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z|M5 11a7 7 0 0 0 14 0|M12 18v3"),
+  back: svg("M15 5l-7 7 7 7"), plus: svg("M12 5v14M5 12h14"), dots: svg("ccx=12 cy=5 r=1.6|ccx=12 cy=12 r=1.6|ccx=12 cy=19 r=1.6", 1),
+  play: svg("M8 5v14l11-7z", 1), pause: svg("M6 5h4v14H6zm8 0h4v14h-4z", 1), note: svg("M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z", 1),
+  vol: svg("M4 9v6h4l5 4V5L8 9H4z|M16.5 8.5a5 5 0 0 1 0 7|M19 6a8.5 8.5 0 0 1 0 12"), mute: svg("M4 9v6h4l5 4V5L8 9H4z|M17 9l5 6M22 9l-5 6"),
+  timer: svg("ccx=12 cy=13.5 r=7.5|M12 9.5v4l2.5 2|M9.5 2.5h5"), pencil: svg("M4 20h4L19 9l-4-4L4 16v4z"), trash: svg("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"),
+  up: svg("M12 19V5M6 11l6-6 6 6"), down: svg("M12 5v14M6 13l6 6 6-6"), cal: svg("M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"),
+  ring: svg("ccx=12 cy=12 r=8.5|ccx=12 cy=12 r=3"), cog: svg("M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1|ccx=15 cy=7 r=2|ccx=9 cy=12 r=2|ccx=17 cy=17 r=2"),
+  bulb: svg("M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"), bulboff: svg("M9 18h6M10 21h4M8 13.2A6 6 0 0 1 8 6.5M10.5 3.2A6 6 0 0 1 15.5 13.9M4 4l16 16"),
+  refresh: svg("M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"), lock: svg("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"), clock: svg("ccx=12 cy=12 r=8.5|M12 7.5V12l3 2"),
+  sun: svg("ccx=12 cy=12 r=3.5|M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"), x: svg("M6 6l12 12M18 6L6 18"),
+  music: svg("M9 18V6l10-2v12|ccx=6.5 cy=18 r=2.5|ccx=16.5 cy=16 r=2.5"), moon: svg("M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z"), power: svg("M12 4v8M7 6.5a7 7 0 1 0 10 0"),
+  go: svg("M9 5l7 7-7 7"), wifi: svg("M4.5 10a11 11 0 0 1 15 0|M7.8 13.4a6.2 6.2 0 0 1 8.4 0|ccx=12 cy=17.3 r=1.1"), info: svg("ccx=12 cy=12 r=8.5|M12 11v5.5|M12 7.6v.4"),
+  list: svg("M9 7h10M9 12h10M9 17h10M5 7h.5M5 12h.5M5 17h.5"), get: svg("M12 4v11M7 10.5l5 5 5-5M5 20h14"),
+};
+/* PAGE-PART-END icons.js */
+/* PAGE-PART-BEGIN buttons.js: the Hatch's own page's file, word for word (firmware repository, esphome/components/hatch_web/page/). Not edited here: tools/page_parts.mjs puts it in. */
+/* ---------- Settings, Buttons: Child Lock, Lock automatically, Program buttons, Night light button ---------- */
+// ONE FILE FOR TWO PLACES. The Hatch's own page is built from this file (build_page.py), and the Home Assistant card
+// carries it word for word between its PAGE-PART marks (the card's tools/page_parts.mjs puts it there; a test of the
+// card fails when the two differ). What these screens show, say and ask of the Hatch is written here and nowhere else;
+// how they look is buttons.css, shared the same way. Nothing of the page or of the card is used in here. What a place
+// has of its own comes in as `x`.
+//
+//   m  what the Hatch says: the page's state, or its answer to {"op":"controls"}. Read here: time, lock, lock_by,
+//      local_controls, buttons (absent: this Hatch has no such choice), night ({ rgbw, b }: what the night light
+//      button turns on; absent on a firmware before 2026.12.68). The Night light button screen needs only `night`.
+//   w  what is being chosen and is not saved yet: an object the place keeps for as long as one Hatch is open, {} at
+//      first. w.rule (Lock automatically), w.night (Night light button). fresh(w) forgets both: a place calls it
+//      whenever someone goes to another screen.
+//   x  the place: x.a (the attribute a press is named by), x.lit (the Hatch's light is on now), x.colors (the named
+//      colors, [name, rgbw] each), x.css(rgbw) (a color for the screen), x.hue(rgbw) and x.fromHue(0..359) (the
+//      any-color slider), x.level(per cent, key) (the place's brightness slider, with data-k="key").
+//
+// draw(which, m, w, x) gives a screen's content. press(...) and change(...) take what was pressed or changed.
+// press() answers null (not one of these screens' presses) or what follows from it:
+//   ask    a request for the Hatch ({ op, ... }); without one, nothing is asked and the screen is only drawn again
+//   guess  (m) => changes m to what the Hatch will say, to show until it has answered; seen(m): it now says so
+//   done   called once the Hatch has said yes;  go: the screen to show then;  say: a line to show then (or at once,
+//          when nothing is asked)
+const BUTTONS = (() => {
+  // The screens: title, and the screen "back" goes to ("": the Settings list).
+  const CLOCK = ["Always", "In a time window", "While light or sound is on", "While light and sound are off"];
+  const TITLES = { clockrule: ["When it shows", "clock"], lock: ["Buttons", ""], program: ["Program buttons", "lock"], lockrule: ["Lock automatically", "lock"], night: ["Night light button", "lock"] };
+  // The rows of Program buttons: what the Hatch calls the button (or the pair, without _up and _down), its name, its job.
+  const ROWS = [["touch", "Top ring", "Next favorite · hold: all off"], ["volume", "Volume", "Up · down"], ["brightness", "Brightness", "Up · down"], ["night_light", "Night light", "Light on · off"]];
+  const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], LETTER = ["S", "M", "T", "W", "T", "F", "S"];
+  const pic = (d) => `<svg class="bp" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const LOCK = pic("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"), GO = pic("M9 5l7 7-7 7");
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const hhmm = (minute) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+  const clock = (minute, h24) => (h24 ? hhmm(minute) : `${((Math.floor(minute / 60) + 11) % 12) + 1}:${String(minute % 60).padStart(2, "0")} ${minute < 720 ? "AM" : "PM"}`);
+  // One row's buttons as the Hatch tells them (a pair has two).
+  const of = (m, k) => [k, k + "_up", k + "_down"].map((n) => (m.buttons || {})[n]).filter(Boolean);
+  const ruleOf = (m, w) => w.rule || (w.rule = { ...m.local_controls[w.clock ? "clock" : "child_lock"] });
+  const nightOf = (m, w) => w.night || m.night || { rgbw: [0, 0, 0, 255], b: 50 };
+  const hasNight = (m) => !!m.night && (!m.buttons || !!m.buttons.night_light);
+  const colorOf = (v) => String(v).replace(/[^\d,]/g, "").split(",").map(Number);
+  // Child Lock's own rule in words, and the line under "Buttons are": why it is locked now, or when it locks next.
+  function words(m) {
+    const c = m.local_controls, r = c.child_lock, t = m.time || {}, at = (minute) => clock(minute, c.clock_24h);
+    const days = r.days === 127 ? "Every day" : r.days === 62 ? "Mon to Fri" : r.days === 65 ? "Sat, Sun" : DAY.filter((n, d) => r.days & (1 << d)).map((n) => n.slice(0, 3)).join(", ");
+    const rule = r.mode === 1 ? `${days} · ${at(r.start)} – ${at(r.end)}` : r.mode === 2 ? "While light or sound is on" : "Never";
+    let why = "";
+    if (m.lock) why = c.manual_lock ? "" : m.lock_by & 2 ? `Automatic · until ${at(r.end)}` : m.lock_by & 4 ? "Automatic · while light or sound is on" : m.lock_by & 1 ? "Automatic · while this plays" : "";
+    else if (r.mode === 2) why = "Automatic · locks when light or sound is on";
+    else if (r.mode === 1) {
+      // The next start: today if it is still ahead, else the next day the rule names (a day's name when that is not within a day).
+      const now = t.h * 60 + t.m, d0 = (t.dow + 6) % 7;
+      let k = 0;
+      while (k < 8 && !(r.days & (1 << ((d0 + k) % 7)) && (k > 0 || now < r.start))) k++;
+      why = `Automatic · locks ${!t.valid || k === 0 || (k === 1 && now >= r.start) ? "at" : DAY[(d0 + k) % 7].slice(0, 3)} ${at(r.start)}`;
+    }
+    return { rule, why };
+  }
+  // The line beside "Buttons" in the Settings list.
+  const summary = (m) => (m.lock ? "Locked" : "Unlocked");
+  function draw(which, m, w, x) {
+    if (!m || (which !== "night" && !m.local_controls)) return "";
+    const a = (name, v) => `${x.a}="${name}"${v == null ? "" : ` data-v="${v}"`}`;
+    const nav = (to, title, small) => `<button class="navrow plain" ${a("set", to)}><span class="two">${title}<small>${small}</small></span>${GO}</button>`;
+    if (which === "lock") {
+      const t = words(m), on = !!m.lock, n = m.night;
+      const rows = (m.buttons ? nav("program", TITLES.program[0], "What each button controls and sends") : "")
+        + (hasNight(m) ? nav("night", TITLES.night[0], `<i class="nd" style="--c:${x.css(n.rgbw)}"></i>${n.b}%`) : "");
+      return `<h3 class="sec">Child Lock</h3><section><div class="line bl wrap"><span>Buttons are</span><div class="seg mini st" role="group" aria-label="Child Lock">${[[0, "Unlocked"], [1, "Locked"]].map(([v, l]) => `<button class="${on === !!v ? "on" : ""}" ${a("b-lock", v)} aria-pressed="${on === !!v}">${l}</button>`).join("")}</div>${t.why ? `<small class="why${on ? " on" : ""}">${on ? LOCK : ""}${t.why}</small>` : ""}</div>
+      <div class="line bl"><span class="two">${TITLES.lockrule[0]}<small>${t.rule}</small></span><button class="small" ${a("set", "lockrule")}>Change</button></div>
+      <p class="inl">While locked, presses are ignored.${!m.buttons || m.buttons.night_light ? "<br>Night light button still works." : ""}</p></section>
+      ${rows ? `<section class="navs">${rows}</section>` : ""}`;
+    }
+    if (which === "program") {
+      if (!m.buttons) return "";
+      const row = ([k, name, job]) => {
+        const b = of(m, k), held = m.lock && k !== "night_light";
+        if (!b.length) return "";
+        const sw = (f, l) => { const on = b.every((one) => one[f]); return `<span class="c"><button class="sw-t ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${name} ${l}" ${a("b-btn", k)} data-f="${f}"><i></i></button></span>`; };
+        return `<span class="n">${name}<small class="${held ? "on" : ""}">${held ? `${LOCK}Child Lock on` : job}</small></span>${sw("act", "controls the Hatch")}${sw("tell", "is sent to Home Assistant")}`;
+      };
+      return `<section><div class="bt"><span></span><span class="h">Control<br>Hatch</span><span class="h">Sent to Home<br>Assistant</span>${ROWS.map(row).join("")}</div>
+      <p class="inl">Home Assistant can use a single, double or triple tap, or a hold.<br>With Control Hatch off, that button doesn't change the Hatch.</p></section>`;
+    }
+    if (which === "lockrule" || which === "clockrule") {
+      w.clock = which === "clockrule";
+      const r = ruleOf(m, w), opt = (mode, l) => `<button class="opt ${r.mode === mode ? "on" : ""}" ${a("b-mode", mode)} role="radio" aria-checked="${r.mode === mode}"><i class="rd"></i>${l}</button>`;
+      return `<section role="radiogroup" aria-label="${TITLES[which][0]}">${opt(0, w.clock ? CLOCK[0] : "Never")}${opt(1, w.clock ? CLOCK[1] : "At set times")}
+      ${r.mode === 1 ? `<div class="times"><input type="time" data-k="b-start" value="${hhmm(r.start)}" aria-label="From"><span>to</span><input type="time" data-k="b-end" value="${hhmm(r.end)}" aria-label="Until"></div>
+      <div class="days in">${LETTER.map((l, d) => `<button class="day ${r.days & (1 << d) ? "sel" : ""}" ${a("b-day", d)} aria-label="${DAY[d]}" aria-pressed="${!!(r.days & (1 << d))}">${l}</button>`).join("")}</div>` : ""}
+      ${opt(2, CLOCK[2])}${w.clock ? opt(3, CLOCK[3]) : ""}</section>
+      ${!w.clock && r.mode ? `<p class="hint">${r.mode === 1 ? "Unlocks by itself when the time is over." : "Unlocks by itself when light and sound are off."}</p>` : ""}
+      <button class="primary bgo" ${a("b-rule-save")}>Save</button>`;
+    }
+    if (which === "night") {
+      if (!m.night) return "";
+      const n = nightOf(m, w), kept = same(n, m.night), named = x.colors.some(([, c]) => same(c, n.rgbw)), h = x.hue(n.rgbw);
+      return `<section><div class="swatches">${x.colors.map(([name, c]) => `<button class="sw ${same(c, n.rgbw) ? "sel" : ""}" title="${name}" aria-label="${name}" aria-pressed="${same(c, n.rgbw)}" style="--c:${x.css(c)}" ${a("b-night-color", c.join(","))}></button>`).join("")}</div>
+      <input class="hue ${named ? "" : "sel"}" type="range" min="0" max="359" value="${h}" style="--h:hsl(${h} 100% 55%)" data-k="b-hue" aria-label="Any color">
+      ${x.level(n.b, "b-level")}</section>
+      <button class="primary bgo" ${a("b-night-save")} ${kept ? "disabled" : ""}>${kept ? "Saved" : "Save"}</button>
+      <button class="ghost bgo" ${a("b-night-cap")}>Use the light as it is now</button>`;
+    }
+    return "";
+  }
+  // A press: `a` its name, `v` its data-v, `f` its data-f.
+  function press(a, v, f, m, w, x) {
+    if (!/^b-/.test(a) || !m) return null;
+    if (!/^b-night-/.test(a) && !m.local_controls) return {};
+    if (a === "b-lock") {
+      const on = v === "1" || v === 1;
+      if (on === !!m.lock) return {};
+      return { ask: { op: "lock", on }, guess: (s) => { s.lock = on; s.local_controls.manual_lock = on; if (!on) s.lock_by = 0; }, seen: (s) => !!s.lock === on };
+    }
+    if (a === "b-btn") {
+      const b = of(m, v), field = f === "tell" ? "tell" : "act";
+      if (!b.length) return {};
+      const on = !b.every((one) => one[field]);
+      return { ask: { op: "button", name: v, [field]: on }, guess: (s) => of(s, v).forEach((one) => { one[field] = on; }), seen: (s) => of(s, v).every((one) => one[field] === on) };
+    }
+    if (a === "b-mode") { const r = ruleOf(m, w); r.mode = Number(v); if (r.mode === 1 && r.start === r.end) { r.start = 19 * 60; r.end = 7 * 60; } if (r.mode === 1 && !r.days) r.days = 127; return {}; }
+    if (a === "b-day") { ruleOf(m, w).days ^= 1 << Number(v); return {}; }
+    if (a === "b-rule-save") {
+      const r = ruleOf(m, w), c = m.local_controls;
+      if (r.mode === 1 && (!r.days || r.start === r.end)) return { say: !r.days ? "Choose at least one day" : "Choose two different times" };
+      const key = w.clock ? "clock" : "child_lock", saved = { ...r };
+      return { ask: { op: "local_controls", clock_24h: c.clock_24h, clock: c.clock, child_lock: c.child_lock, [key]: saved },
+        guess: (s) => { s.local_controls[key] = saved; }, seen: (s) => same(s.local_controls[key], saved),
+        done: () => fresh(w), go: w.clock ? "clock" : "lock", say: "Saved" };
+    }
+    if (a === "b-night-color") { const c = colorOf(v); if (c.length === 4 && c.every(Number.isFinite)) w.night = { rgbw: c, b: nightOf(m, w).b }; return {}; }
+    if (a === "b-night-save") {
+      const n = nightOf(m, w), want = { rgbw: n.rgbw.slice(), b: n.b };
+      return { ask: { op: "night", ...want }, guess: (s) => { s.night = want; }, seen: (s) => same(s.night, want), done: () => { delete w.night; }, say: "Saved" };
+    }
+    if (a === "b-night-cap") {
+      if (!x.lit) return { say: "Turn the light on first, the way the button should have it" };
+      return { ask: { op: "night" }, done: () => { delete w.night; }, say: "The night light button now turns on this light" };
+    }
+    return {};
+  }
+  // A box or slider changed: `k` its data-k, `value` what it holds. True when it was one of these screens'.
+  function change(k, value, m, w, x) {
+    if (!/^b-/.test(k) || !m) return false;
+    if (k === "b-start" || k === "b-end") {
+      if (!m.local_controls) return true;
+      const [h, min] = String(value).split(":").map(Number);
+      if (Number.isFinite(h) && Number.isFinite(min)) ruleOf(m, w)[k === "b-start" ? "start" : "end"] = h * 60 + min;
+    } else if (k === "b-hue") w.night = { rgbw: x.fromHue(Number(value)), b: nightOf(m, w).b };
+    else if (k === "b-level") w.night = { rgbw: nightOf(m, w).rgbw.slice(), b: Math.max(1, Math.min(100, Math.round(Number(value)) || 1)) };
+    return true;
+  }
+  const fresh = (w) => { delete w.rule; delete w.clock; delete w.night; };
+  return { CLOCK, TITLES, ROWS, words, summary, draw, press, change, fresh };
+})();
+/* PAGE-PART-END buttons.js */
+/* PAGE-PART-BEGIN editor.js: the Hatch's own page's file, word for word (firmware repository, esphome/components/hatch_web/page/). Not edited here: tools/page_parts.mjs puts it in. */
+/* ---------- The editor of a touch ring item or a schedule ---------- */
+// ONE FILE FOR TWO PLACES, as buttons.js is. The Hatch's own page is built from this file (build_page.py), and the Home
+// Assistant card carries it word for word between its PAGE-PART marks (the card's tools/page_parts.mjs puts it there;
+// a test of the card fails when the two differ). What the editor shows, says and asks of the Hatch is written here
+// and nowhere else; how it looks is page.css, shared the same way. Nothing of the page or of the card is used in
+// here. What a place has of its own comes in as `x`.
+//
+//   m  the item in the editor, as open() makes it from what the Hatch gives for it: kind ("ring" | "sched"), i (its
+//      place, null for a new one), rev (the lists it was read with, null to leave that to the place), name, h, m, days
+//      (a bit a day, Sunday first), minutes, enabled, once, steps (each as the Hatch has a step, with its timing),
+//      current (the step shown), childLock, wakeAlarm, snoozeMinutes, waitIfPlaying, fadeIn, fadeOut, soundIn, sunrise.
+//      A step may carry `mine`: what the place keeps with it; the editor carries it along and never reads it.
+//   x  the place: x.a (the attribute a press is named by), x.i (icons: note, mute, vol, sun, clock, play, bulboff),
+//      x.colors (the named colors, [name, rgbw] each), x.css(rgbw), x.hue(rgbw), x.fromHue(0..359), x.rainbow (the
+//      rainbow's rgbw), x.fx ({ effect: [name, its own colors as CSS or "", how a dot in the light's color shows it] }),
+//      x.effects (the effects this Hatch has besides the rainbow), x.clock (this Hatch has a clock), x.sound(step)
+//      (the name of the step's sound), x.ring ([place, name] of each touch ring item) and x.item(place) (that item as
+//      the Hatch gives it): for "Copy from the touch ring". A place that plays something else with a step says so:
+//      x.plays(step) (its name, "" for nothing) and x.more(step) (what it shows for it under the step's sound).
+//
+// draw(m, x) gives the editor's content. press(a, v, m, x) takes a press and change(k, value, m, x) a changed field;
+// typed(k, value, m) takes what is being typed. press() answers null (not one of the editor's presses) or what
+// follows from it: {} (only drawn again), { pick } (the place shows its sounds; sound(m, uri) takes the one chosen),
+// { play: step } (the place plays this step on the Hatch now), { ask } (the request that stores it: Save), { say }
+// (a line to show: why it is not stored), { close } (Cancel). change() answers null or { draw } (whether what is
+// drawn changes with it).
+const EDITOR = (() => {
+  const STEPS = 3;   // the steps one item holds on the Hatch
+  const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], LETTER = ["S", "M", "T", "W", "T", "F", "S"];
+  const DURATIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180], FADES = [5, 10, 15, 20, 30, 45, 60], SOUND_INS = [1, 2, 3, 5, 10, 15, 20, 30];
+  const HOLD = 0, TIMER = 1, TRACK = 2, TAP_SNOOZE = 2;   // a step's end and its tap, as the Hatch numbers them
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const mins = (n) => (n >= 60 ? `${Math.floor(n / 60)} hr${n % 60 ? ` ${n % 60} min` : ""}` : `${n} min`);
+  const secs = (n) => (n % 60 ? `${n >= 60 ? `${Math.floor(n / 60)} min ` : ""}${n % 60} s` : mins(n / 60));
+  const colorOf = (v) => String(v).replace(/[^\d,]/g, "").split(",").map(Number);
+  // A name as the Hatch takes one: one line, 32 bytes at most (a letter is never cut in two).
+  const nameOf = (v) => {
+    const enc = new TextEncoder();
+    let out = "";
+    for (const ch of String(v || "").replace(/[\u0000-\u001f]+/g, " ").trim()) { if (enc.encode(out + ch).length > 32) break; out += ch; }
+    return out;
+  };
+  // What a tap on the top does in a step, as the Hatch keeps it: with an alarm that snoozes, a tap snoozes wherever
+  // it snoozed or did the usual; without one, it does the usual there (the Hatch's own rule for a schedule it stores).
+  const snoozes = (m) => !!(m.wakeAlarm && m.snoozeMinutes);
+  const tapOf = (s, m) => (s.timing.tap === 0 || s.timing.tap === TAP_SNOOZE ? (snoozes(m) ? TAP_SNOOZE : 0) : s.timing.tap);
+  const step0 = () => ({ on: true, rgbw: [255, 0, 0, 0], b: 30, rainbow: false, effect: "none", uri: "", vol: 30, clock: 0, loop: true,
+    timing: { end: HOLD, seconds: 0, tap: 0, fade_seconds: 1 } });
+  // A step's effect ("" for none), and the ones in the light's own color: a new color keeps those going.
+  const fx = (l, x) => (l.effect && l.effect !== "none" && x.fx[l.effect] ? l.effect : l.rainbow ? "rainbow" : "");
+  const setFx = (l, k) => { l.effect = k || "none"; l.rainbow = k === "rainbow"; };
+  const ownFx = (k, x) => !!x.fx[k] && !x.fx[k][1] && k !== "rainbow";
+  const plays = (s, x) => (x.plays ? x.plays(s) || "" : "");
+  const text = (s, x) => `${s.on ? `${fx(s, x) ? x.fx[fx(s, x)][0] : "Light"} ${s.b}%` : "Light off"} · ${plays(s, x) ? `${esc(plays(s, x))} ${s.vol}%` : s.uri ? `${esc(x.sound(s))} ${s.vol}%` : "No sound"}${s.clock ? ` · Clock ${s.clock}%` : ""}`;
+
+  // The item as the editor holds it, from what the Hatch gives for it (`from`; left out: a new one). o.rev: the lists
+  // it was read with; o.day: the day a new schedule starts with.
+  function open(kind, i, from, o = {}) {
+    const f = from || step0(), plan = f.plan;
+    const copy = (s, timing) => ({ ...step0(), on: !!s.on, rgbw: (s.rgbw || [255, 0, 0, 0]).slice(), b: s.b || 30, rainbow: s.effect === "rainbow" || (!!s.rainbow && (!s.effect || s.effect === "none")),
+      effect: s.effect && s.effect !== "none" ? s.effect : s.rainbow ? "rainbow" : "none", uri: s.uri || "", vol: s.vol == null ? 30 : s.vol, clock: s.clock || 0, loop: s.loop !== false,
+      timing: { ...step0().timing, ...timing }, ...(s.mine === undefined ? {} : { mine: s.mine }) });
+    const m = { kind, i, rev: o.rev == null ? null : o.rev, name: (from && from.name) || "", h: from && from.h != null ? from.h : 19, m: from && from.m != null ? from.m : 0,
+      days: from && from.days ? from.days : kind === "sched" ? 1 << (o.day || 0) : 0, minutes: (from && from.minutes) || 0, enabled: from ? from.enabled !== false : true,
+      steps: [copy(f, plan && plan.timing), ...(plan ? (plan.extra || []).map((s) => copy(s, s.timing)) : [])],
+      childLock: !!(plan && plan.child_lock), wakeAlarm: !!(plan && plan.wake_alarm), waitIfPlaying: !!(plan && plan.wait_if_playing), snoozeMinutes: plan && plan.wake_alarm ? plan.snooze_minutes : 9,
+      fadeIn: (from && from.fade_in) || 0, fadeOut: (from && from.fade_out) || 0, soundIn: (from && from.sound_in) || 0, once: !!(from && from.once), sunrise: !!(from && from.sunrise),
+      current: 0, get step() { return this.steps[this.current]; } };
+    m.was = { once: m.once };
+    // Only the last step can stay on until it is turned off.
+    m.steps.slice(0, -1).forEach((s) => { if (s.timing.end === HOLD) Object.assign(s.timing, { end: TIMER, seconds: 300 }); });
+    return m;
+  }
+  // The sound of the step shown ("" for none). A step without a sound cannot end with it.
+  function sound(m, uri) {
+    const s = m.step;
+    s.uri = uri || "";
+    if (!s.uri && s.timing.end === TRACK) Object.assign(s.timing, { end: TIMER, seconds: 300 });
+  }
+  // The request that stores the item, or the line that says why it is not stored.
+  function body(m, x) {
+    const name = nameOf(m.name);
+    if (!name) return { say: "Give it a name" };
+    if (m.steps.some((s) => !s.on && !s.uri && !plays(s, x))) return { say: "Choose a light or sound for every step" };
+    if (m.kind === "sched" && !m.days) return { say: "Pick at least one day" };
+    const steps = m.steps.map((s) => ({ on: s.on, rgbw: s.rgbw, b: s.b, rainbow: s.on && fx(s, x) === "rainbow", effect: s.on ? fx(s, x) || "none" : "none", uri: s.uri, vol: s.vol, clock: s.clock,
+      loop: s.timing.end !== TRACK && s.loop, timing: { ...s.timing, tap: tapOf(s, m) } }));
+    const [step, ...extra] = steps;
+    const plan = { child_lock: m.childLock, timing: step.timing, extra, wake_alarm: m.wakeAlarm, wait_if_playing: m.waitIfPlaying, snooze_minutes: m.wakeAlarm ? m.snoozeMinutes : 0 };
+    // An item that is there is changed in the lists as they were when its editor opened.
+    const place = m.i == null ? {} : { i: m.i, ...(m.rev == null ? {} : { rev: m.rev }) };
+    if (m.kind === "ring") return { ask: { op: "ring_save", ...place, name, step, plan } };
+    // A schedule that is made to run once is on: one that has run once was switched off by the Hatch.
+    return { ask: { op: "sched_save", ...place, name, h: m.h, m: m.m, days: m.days, minutes: m.minutes, enabled: m.enabled || (m.once && !(m.was && m.was.once)), step, plan,
+      fade_in: step.on ? m.fadeIn : 0, fade_out: step.on && m.minutes ? Math.min(m.fadeOut, m.minutes) : 0, sound_in: step.uri ? m.soundIn : 0, once: m.once,
+      sunrise: !!(step.on && step.effect === "none" && m.fadeIn && m.sunrise) } };
+  }
+
+  function draw(m, x) {
+    const s = m.step, ring = m.kind === "ring", hasSound = !!s.uri, len = m.minutes || 0, listed = !len || DURATIONS.includes(len), I = x.i, last = m.current === m.steps.length - 1;
+    const a = (name, v) => `${x.a}="${name}"${v == null ? "" : ` data-v="${v}"`}`;
+    const toggle = (name, on, label) => `<button class="sw-t ${on ? "on" : ""}" role="switch" aria-checked="${!!on}" aria-label="${label}" ${a(name)}><i></i></button>`;
+    const slide = (icon, k, label, v) => `<div class="row last">${icon}<input type="range" min="1" max="100" value="${v}" style="--p:${((v - 1) / 99) * 100}%" data-k="${k}" aria-label="${label}"><span class="val">${v}%</span></div>`;
+    const slow = (now, list) => `<option value="0" ${!now ? "selected" : ""}>At once</option>${list.map((n) => `<option value="${n}" ${now === n ? "selected" : ""}>${mins(n)}</option>`).join("")}`;
+    const pick = (k, list, now) => `<select data-k="${k}">${list.map(([v, l]) => `<option value="${v}" ${String(now) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    // The light: off or a color, any color, how bright; then the effects.
+    const cur = s.rgbw, f = s.on ? fx(s, x) : "", own = !f || ownFx(f, x), hue = x.hue(cur);
+    const tile = (k) => `<button class="fxt ${f === k ? "sel" : ""}" aria-pressed="${f === k}" ${k === "rainbow" ? a("e-rainbow") : a("e-fx", k)}><i style="${x.fx[k][1] ? `background:${x.fx[k][1]}` : `--c:${x.css(cur)};background:${x.fx[k][2]}`}"></i><span>${x.fx[k][0]}</span></button>`;
+    const color = `<div class="swatches"><button class="sw off ${s.on ? "" : "sel"}" ${a("e-off")} aria-label="Light off" title="Off">${I.bulboff}</button>
+      ${x.colors.map(([nm, c]) => `<button class="sw ${s.on && own && same(c, cur) ? "sel" : ""}" title="${nm}" aria-label="${nm}" style="--c:${x.css(c)}" ${a("e-color", c.join(","))}></button>`).join("")}</div>
+      ${!own ? "" : `<input class="hue ${s.on && !x.colors.some(([, c]) => same(c, cur)) ? "sel" : ""}" type="range" min="0" max="359" value="${hue}" style="--h:hsl(${hue} 100% 55%)" data-k="e-hue" aria-label="Any color">`}
+      ${s.on ? slide(I.sun, "e-b", "Brightness", s.b) : ""}`;
+    const effect = `<div class="fxs">${tile("rainbow")}${x.effects.map(tile).join("")}</div>`;
+    // How the step ends: when it is turned off (the last step only), after a time from the list or one typed in
+    // seconds, or with its sound.
+    const t = s.timing, odd = t.end === TIMER && !s.other && !DURATIONS.includes(t.seconds / 60);
+    const ends = [...(last ? [["hold", "When turned off"]] : []), ...DURATIONS.map((d) => [`t${d * 60}`, `After ${mins(d)}`]), ...(odd ? [[`t${t.seconds}`, `After ${secs(t.seconds)}`]] : []),
+      ...(hasSound ? [["track", "When the sound finishes"]] : []), ["other", "Other…"]];
+    const end = s.other ? "other" : t.end === HOLD ? "hold" : t.end === TRACK ? "track" : `t${t.seconds}`;
+    const taps = [snoozes(m) ? [TAP_SNOOZE, "Snooze the alarm"] : [0, "Go to the next touch-ring item"], [1, "Go to the next step"], [3, "Ignore the tap"]];
+    return `<section><label class="field">Name<input type="text" maxlength="32" data-k="e-name" value="${esc(m.name)}" placeholder="${ring ? "Bedtime" : "Time to rise"}"></label>
+      ${ring ? "" : `<label class="field">Starts at<input type="time" data-k="e-time" value="${String(m.h).padStart(2, "0")}:${String(m.m).padStart(2, "0")}"></label>
+      <div class="field">On<div class="days">${LETTER.map((l, d) => `<button class="day ${m.days & (1 << d) ? "sel" : ""}" ${a("e-day", d)} aria-label="${DAY[d]}" aria-pressed="${!!(m.days & (1 << d))}">${l}</button>`).join("")}</div></div>
+      ${x.ring && x.ring.length ? `<label class="field">Copy from the touch ring<select data-k="e-copy"><option value="">Choose…</option>${x.ring.map(([i, name]) => `<option value="${i}">${esc(name)}</option>`).join("")}</select></label>` : ""}
+      <label class="field">How long<select data-k="e-minutes"><option value="0" ${!len ? "selected" : ""}>Stays on until turned off</option>${DURATIONS.map((d) => `<option value="${d}" ${len === d ? "selected" : ""}>${mins(d)}</option>`).join("")}${listed ? "" : `<option value="${len}" selected>${mins(len)}</option>`}</select></label>
+      <label class="field">If something is playing${pick("e-overlap", [[0, "Start this routine"], [1, "Skip this start"]], m.waitIfPlaying ? 1 : 0)}</label>
+      <div class="line"><span class="two">Wake-up alarm</span>${toggle("e-alarm", m.wakeAlarm, "Wake-up alarm")}</div>
+      ${m.wakeAlarm ? `<label class="field">Snooze in minutes (0 to disable)<input type="number" min="0" max="60" step="1" data-k="e-snooze" value="${m.snoozeMinutes}"></label>` : ""}
+      <label class="field">Repeats${pick("e-once", [[0, "On the days above"], [1, "Only once, then off"]], m.once ? 1 : 0)}</label>
+      ${m.steps[0].on ? `<label class="field">The light comes up over<select data-k="e-fadein">${slow(m.fadeIn, FADES)}</select></label>
+      ${m.fadeIn && !fx(m.steps[0], x) ? `<div class="line"><span class="two">Sunrise colors</span>${toggle("e-sunrise", m.sunrise, "Sunrise colors")}</div>` : ""}
+      ${len ? `<label class="field">The light goes down over the last<select data-k="e-fadeout">${slow(m.fadeOut, FADES.filter((n) => n <= len))}</select></label>` : ""}` : ""}
+      ${m.steps[0].uri ? `<label class="field">The sound comes up over<select data-k="e-soundin">${slow(m.soundIn, SOUND_INS)}</select></label>` : ""}`}</section>
+    <section><div class="line"><span class="two">Child Lock during this routine</span>${toggle("e-lock", m.childLock, "Child Lock during this routine")}</div>
+      <div class="seg">${m.steps.map((_, i) => `<button class="${i === m.current ? "on" : ""}" ${a("e-step", i)} aria-pressed="${i === m.current}">Step ${i + 1}</button>`).join("")}</div>
+      <div class="steph"><span class="sub">${text(s, x)}</span>${m.steps.length > 1 ? `<button class="small" ${a("e-remove-step")}>Remove step</button>` : ""}</div>
+      <div class="lbl">Color</div>${color}<div class="lbl">Effect</div>${effect}
+      ${x.clock ? `<div class="lbl">Clock</div><div class="lbl sub">Brightness</div><div class="seg mini"><button class="${s.clock ? "" : "on"}" ${a("e-clockauto", 1)} aria-pressed="${!s.clock}">Same as the light</button><button class="${s.clock ? "on" : ""}" ${a("e-clockauto", 0)} aria-pressed="${!!s.clock}">Its own</button></div>
+      ${s.clock ? slide(I.clock, "e-clock", "Clock brightness", s.clock) : ""}` : ""}
+      <div class="lbl">Sound</div><div class="pickline"><span class="cur">${hasSound ? I.note : I.mute}${hasSound ? esc(x.sound(s)) : "No sound"}</span><button class="small" ${a("e-pick")}>Change</button></div>
+      ${hasSound || plays(s, x) ? `<div class="row">${I.vol}<input type="range" min="1" max="100" value="${s.vol}" style="--p:${((s.vol - 1) / 99) * 100}%" data-k="e-vol" aria-label="Volume"><span class="val">${s.vol}%</span></div>` : ""}
+      <label class="field">End this step${pick("e-end", ends, end)}</label>
+      ${s.other ? `<label class="field">Duration in seconds<input type="number" min="1" max="86400" step="1" data-k="e-seconds" value="${t.seconds || ""}"></label>` : ""}
+      <label class="field">Light fade in seconds<input type="number" min="0" max="600" step="1" data-k="e-fade" value="${t.fade_seconds}"></label>
+      <label class="field">When the top is tapped${pick("e-top", taps, tapOf(s, m))}</label>
+      <button class="ghost" ${a("e-try")}>${I.play}Try this step on the Hatch</button>
+      ${m.steps.length < STEPS ? `<button class="ghost" ${a("e-add-step")}>Add a step</button>` : ""}
+      ${x.more ? x.more(s) : ""}</section>`;
+  }
+
+  function press(a, v, m, x) {
+    if (!/^e-/.test(a || "") || !m) return null;
+    const s = m.step;
+    if (a === "e-step") m.current = Math.max(0, Math.min(m.steps.length - 1, Number(v) || 0));
+    else if (a === "e-lock") m.childLock = !m.childLock;
+    else if (a === "e-alarm") m.wakeAlarm = !m.wakeAlarm;
+    else if (a === "e-sunrise") m.sunrise = !m.sunrise;
+    else if (a === "e-add-step") {
+      if (m.steps.length >= STEPS) return {};
+      const end = m.steps[m.steps.length - 1];
+      if (end.timing.end === HOLD) Object.assign(end.timing, { end: TIMER, seconds: 300 });
+      m.steps.push(step0());
+      m.current = m.steps.length - 1;
+    }
+    else if (a === "e-remove-step") {
+      if (m.steps.length < 2) return {};
+      m.steps.splice(m.current, 1);
+      m.current = Math.min(m.current, m.steps.length - 1);
+    }
+    else if (a === "e-off") { s.on = false; setFx(s, ""); }
+    else if (a === "e-color") { if (!s.on || !ownFx(fx(s, x), x)) setFx(s, ""); s.on = true; s.rgbw = colorOf(v); }
+    else if (a === "e-rainbow") { if (s.on && fx(s, x) === "rainbow") setFx(s, ""); else { s.on = true; setFx(s, "rainbow"); s.rgbw = x.rainbow.slice(); } }
+    else if (a === "e-fx") { if (!x.fx[v]) return {}; if (s.on && fx(s, x) === v) setFx(s, ""); else { s.on = true; setFx(s, v); } }
+    else if (a === "e-clockauto") s.clock = String(v) === "1" ? 0 : s.clock || 30;
+    else if (a === "e-day") m.days ^= 1 << Number(v);
+    else if (a === "e-pick") return { pick: true };
+    else if (a === "e-try") return { play: s };
+    else if (a === "e-save") return body(m, x);
+    else if (a === "e-cancel") return { close: true };
+    else return null;
+    return {};
+  }
+  // What is being typed, letter by letter: kept, and nothing is drawn again under the hands.
+  function typed(k, value, m) {
+    if (!m) return false;
+    const n = Number(value) || 0;
+    if (k === "e-name") m.name = String(value);
+    else if (k === "e-seconds") m.step.timing.seconds = Math.max(0, Math.min(86400, Math.round(n)));
+    else if (k === "e-fade") m.step.timing.fade_seconds = Math.max(0, Math.min(600, Math.round(n)));
+    else if (k === "e-snooze") m.snoozeMinutes = Math.max(0, Math.min(60, Math.round(n)));
+    else return false;
+    return true;
+  }
+  function change(k, value, m, x) {
+    if (!/^e-/.test(k || "") || !m) return null;
+    const s = m.step, n = Number(value);
+    if (typed(k, value, m)) return { draw: k === "e-snooze" };
+    if (k === "e-b") s.b = n;
+    else if (k === "e-hue") { if (!s.on || !ownFx(fx(s, x), x)) setFx(s, ""); s.on = true; s.rgbw = x.fromHue(n); }
+    else if (k === "e-vol") s.vol = n;
+    else if (k === "e-clock") s.clock = n;
+    else if (k === "e-time") { const [h, mi] = String(value).split(":").map(Number); if (!isNaN(h) && !isNaN(mi)) { m.h = h; m.m = mi; } return { draw: false }; }
+    // The light can go down only over a time the schedule has: drawn again when that comes or goes.
+    else if (k === "e-minutes") { const had = !!m.minutes; m.minutes = n || 0; return { draw: had !== !!m.minutes }; }
+    else if (k === "e-overlap") { m.waitIfPlaying = n === 1; return { draw: false }; }
+    else if (k === "e-once") { m.once = n === 1; return { draw: false }; }
+    // The sunrise switch is there only with a slow start.
+    else if (k === "e-fadein") { const had = !!m.fadeIn; m.fadeIn = n || 0; return { draw: had !== !!m.fadeIn }; }
+    else if (k === "e-fadeout") { m.fadeOut = n || 0; return { draw: false }; }
+    else if (k === "e-soundin") { m.soundIn = n || 0; return { draw: false }; }
+    else if (k === "e-top") { s.timing.tap = n || 0; return { draw: false }; }
+    else if (k === "e-end") {
+      const was = !!s.other;
+      s.other = value === "other";
+      if (s.other) Object.assign(s.timing, { end: TIMER, seconds: s.timing.end === TIMER && s.timing.seconds ? s.timing.seconds : 300 });
+      else if (value === "hold") Object.assign(s.timing, { end: HOLD, seconds: 0 });
+      else if (value === "track") Object.assign(s.timing, { end: TRACK, seconds: 0 });
+      else Object.assign(s.timing, { end: TIMER, seconds: Math.max(1, Number(String(value).slice(1)) || 300) });
+      return { draw: was || s.other };
+    }
+    else if (k === "e-copy") {
+      const from = value === "" || !x.item ? null : x.item(Number(value));
+      if (!from) return { draw: false };
+      const c = open("ring", null, from);
+      m.steps = c.steps; m.current = 0;
+      if (!m.name) m.name = c.name;
+    }
+    else return null;
+    return { draw: true };
+  }
+  return { STEPS, step0, open, sound, body, text, draw, press, typed, change };
+})();
+/* PAGE-PART-END editor.js */
+
+const HatchModel = { BUTTONS, EDITOR, esc, clone, DAYS, FX_MORE, fxOf, recName, recTarget, recTempName, staleRecordings, REC_FETCH_MAX_MS, REC_TEMP_KEEP_MS, REC_PIECE, crcHex, b64, pieceSize, sendPieces, WAV, recAsIs, wavName, wavSize, wavMinutes, wavTooLong, mixMono, wavFile, takeChunk, joinChunks, recClock, recTitle, cutName, daysMask,
   fadeIn, fadeOut, sunriseOf, zoneNow, ymdAdd, ymdDow, nextRun, skipping, onceDone, nextSched,
   appConfigId, capsOf, HATCH_ACTIONS, slugOf, hatchActionPrefixes, actionPrefixFor, HATCH_STEPS, STOCK_DIR, stepFromHatch, stepToHatch, timingToHatch, itemFromHatch, planToHatch, ringSave, schedSave, schedFromHatch,
   listsFromHatch, readHatchItems, readHatchStock, unb64, stockFinder, STOCK, stockRead, stockInRingOrder, stockFile, stockStep, stockItem, stockSchedule, stockWhen, hatchError, musicOf, withMusic, musicFor, musicMatch, musicConfig, MUSIC_PIECES, REV_OPS, withRev, hatchReply, slowLight, NOISE, watchIds, LIST_SUFFIXES, changed, TRAVEL_MAX_MS, travelling, travelFromHistory, quietGaps, renderTiles, renderDevCard };
 /* HATCH-MODEL-END */
 const WITH_SOUND = "With the sound";   // the name of the effect in the Light Effect select of the Hatch
-// The lengths offered for a schedule's slow light, its slow sound and an alarm's snooze.
-const FADES = [5, 10, 15, 20, 30, 45, 60], SOUND_INS = [1, 2, 3, 5, 10, 15, 20, 30], SNOOZES = [5, 9, 10, 15];
 const dayName = (date) => { const [Y, M, D] = date.split("-").map(Number); return new Date(Y, M - 1, D).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); };
 
-// "Recent" in Settings: a short list of what was last done to this Hatch and by whom,
+// Fallback for earlier firmware without device history: a short list of what was last done to this Hatch and by whom,
 // read from Home Assistant's own logbook, for this Hatch's sound, light, favourite and toddler lock, the last 24
 // hours; nothing is stored. Who did it is in each line: a person (named from person.* and its user_id), an
 // automation, or nobody, which is the Hatch itself (a button, its own schedule, a restart).
@@ -1360,6 +1883,11 @@ const soundTitle = (uri) => {
   if (u.startsWith("hatch-tone")) return "the alarm tone";
   const f = decodeURIComponent(u.split("?")[0].split("/").pop() || ""); return f ? (CATALOG[f] ? CATALOG[f][0] : STOCK_TITLE[f] || prettyName(f)) : "";
 };
+function recentTitle(stem) {
+  const matches = (file) => file.replace(/\.[a-z0-9]+$/i, "") === stem;
+  const file = Object.keys(CATALOG).find(matches) || Object.keys(STOCK_TITLE).find(matches);
+  return file ? soundTitle(file) : stem;
+}
 class HatchApp extends HTMLElement {
   constructor() {
     super();
@@ -1377,7 +1905,9 @@ class HatchApp extends HTMLElement {
     // way to the icon under it, and is not asked for again.
     root.addEventListener("error", (e) => {
       const t = e.target;
-      if (!t || t.tagName !== "IMG" || !t.dataset.mus) return;
+      if (!t || t.tagName !== "IMG") return;
+      if (t.classList?.contains("pic")) { t.remove(); return; }
+      if (!t.dataset.mus) return;
       (this._badImg || (this._badImg = new Set())).add(t.getAttribute("src")); t.remove();
     }, true);
     root.addEventListener("change", (e) => this._change(e));
@@ -1521,12 +2051,24 @@ class HatchApp extends HTMLElement {
     const set = deep ? null : this._setOpen();
     const title = set ? set[1] : this._dev && this._pick ? (this._pick.music ? "Choose a playlist" : "Choose a sound") : e ? (e.kind === "ring" ? (e.index == null ? "New touch ring item" : "Edit touch ring item") : e.id ? "Edit schedule" : "New schedule") : this._dev && d ? d.name : "Hatch";
     const nav = this._dev && this._pick ? { icon: "mdi:chevron-left", act: "pickback", label: "Back", back: true } : e ? { icon: "mdi:chevron-left", act: "e-cancel", label: "Cancel", back: true }
-      : set ? { icon: "mdi:chevron-left", act: "setback", label: "Settings", back: true }
+      : set ? { icon: "mdi:chevron-left", act: "setback", label: set[2] ? "Buttons" : "Settings", back: true }
       : this._dev && devs.length > 1 ? { icon: "mdi:chevron-left", act: "devices", label: "All Hatches", back: true }
       : lit && (hosted(this) || this._config.home_path) ? { icon: "mdi:chevron-left", act: "ha-home", label: "Back", back: true }
         : lit && sidebarHidden(this._hass) ? { icon: "mdi:menu", act: "ha-menu", label: "Menu" } : null;
     const pw = this._dev && d && !deep && d.online ? this._power(d.p) : null;
     const pwr = this._pwr(pw);
+    // A Hatch's screens have the top row of the Hatch's own page: the lamp, its name with what is on under it, the
+    // battery, and the timer and "off" while something is on. (Before it, the way back to the list or to Home Assistant.)
+    if (this._dev && d && this._caps().items) {
+      if (deep) return `<button class="nav" data-act="${nav.act}" aria-label="Back">${I.back}</button><h1>${esc(title)}</h1>`;
+      const l = this._st("light", "night_light"), m = this._st("media_player", "speaker"), on = l.state === "on", active = on || m.state === "playing" || m.state === "paused";
+      const timer = this._is("script", "sleep_timer");
+      return `${set ? `<button class="nav" data-act="setback" aria-label="Back">${I.back}</button>`
+        : `${nav ? `<button class="nav" data-act="${nav.act}" aria-label="${esc(nav.label)}">${nav.back ? I.back : I.list}</button>` : ""}<button class="lampb" data-act="nowgo" aria-label="Light and sound">${on ? `<span class="lamp lit" style="${fxCss(this._effectNow(), l.attributes.rgbw_color)}"></span>` : `<span class="mark">${I.moon}</span>`}</button>`}
+        <button class="tt now" data-act="nowgo"><h1>${esc(title)}</h1><small class="st">${esc(this._nowText(d))}</small></button>
+        ${pwr}${d.online ? "" : d.away ? `<span class="pill away">Travel mode</span>` : `<span class="dot bad" title="Not reachable"></span>`}
+        ${active && d.online ? `<button class="iconbtn ${this._showTimer || timer ? "on" : ""}" data-act="timerui" aria-label="Turn off after a while" aria-expanded="${!!this._showTimer}">${I.timer}</button><button class="iconbtn pow" data-act="alloff" aria-label="Turn off" title="Turn off">${I.power}</button>` : ""}`;
+    }
     const end = !this._dev || !d || deep ? "" : d.online ? `${pwr}<span class="dot" title="Online" role="img" aria-label="Online"></span>` : d.away ? `<span class="pill away">Travel mode</span>` : `<span class="pill bad">Offline</span>`;
     return bar({ nav, mark: this._config.logo ? { image: this._config.logo } : { icon: "mdi:weather-night", color: "#c8b6ff" }, title, end, cls: this._lift ? "lift" : "" });
   }
@@ -1617,7 +2159,7 @@ class HatchApp extends HTMLElement {
   _open(p) {
     this._site = p ? (this._devices().find((d) => d.p === p) || {}).site || null : null;
     this._dropRecording();
-    this._dev = p; this._nb = null; this._ring = null; this._scheds = null; this._edit = null; this._menu = null; this._tab = "play"; this._set = ""; if (p) this._lib = this._libFor(p);
+    this._dev = p; this._activity = null; this._bw = {}; this._ring = null; this._scheds = null; this._edit = null; this._menu = null; this._tab = "play"; this._set = ""; if (p) this._lib = this._libFor(p); this._ctl = null;
     this._library = null; this._libRaw = null; this._stars = new Set(); this._pick = null; this._nowUri = null; this._showTimer = false;
     this._wantScan = null; this._seenFav = new Set(); this._starsRev = (this._starsRev || 0) + 1;
     this._ok = {}; this._vol = null; this._lastVol = 0; this._showArch = false;
@@ -1707,7 +2249,91 @@ class HatchApp extends HTMLElement {
   }
   _basedOn(p, rev) { (this._based || (this._based = {}))[p] = Number.isFinite(rev) ? rev : null; }
   async _hatchLists(p = this._dev) { return listsFromHatch(await readHatchItems((offset) => this._hatchCall("hatch_items", { offset }, p)), this._hatchLib(), this._now()); }
-  // The favorites the Hatch's own app left on the card, offered for the touch ring (Settings, Sound and buttons).
+  // Settings, Buttons. this._ctl: null (not asked), { p, busy }, { p, none } (a firmware without the request, or no
+  // answer), or { p, c, sw }: the Hatch's answer to {"op":"controls"} and what Home Assistant had for the lock then
+  // (_lockSeen: when that changes, the Hatch is asked again: _ctlDue).
+  _ctlNow() { return this._ctl && this._ctl.p === this._dev && this._ctl.c ? this._ctl.c : null; }
+  // The lock by hand (the switch) and the lock as it is ("Buttons Locked", firmware 2026.12.66 on), as Home Assistant has them.
+  _lockSeen() { const e = this._devEntity("binary_sensor", "buttons_locked"), b = e && this._hass.states[e]; return `${(this._st("switch", "toddler_lock") || {}).state}|${b ? b.state : ""}`; }
+  _locked() { const c = this._ctlNow(), e = this._devEntity("binary_sensor", "buttons_locked"), b = e && this._hass.states[e]; return c ? !!c.lock : b && b.state !== "unavailable" ? b.state === "on" : this._is("switch", "toddler_lock"); }
+  async _ctlLoad(p = this._dev) {
+    const was = this._ctl && this._ctl.p === p ? this._ctl : null;
+    if (!p || !this._caps(p).items || (was && was.busy)) return;
+    const sw = p === this._dev ? this._lockSeen() : "";
+    this._ctl = { ...(was || { p }), busy: true };
+    this._clockMinute = Math.floor(Date.now() / 60000);
+    let next;
+    try {
+      const r = await this._hatchCall("hatch_request", { body: JSON.stringify({ op: "controls" }) }, p);
+      let c = null;
+      try { c = r && r.status === 200 ? JSON.parse(r.body) : null; } catch (e) { c = null; }
+      next = c && c.local_controls && c.local_controls.child_lock ? { p, c, sw, night: !!c.night } : { p, none: true, sw };
+    } catch (err) { next = was && was.c ? { p, c: was.c, sw, night: was.night } : { p, none: true, sw }; }
+    if (p !== this._dev) return;   // another Hatch was opened meanwhile
+    this._ctl = next; this._rev++; this._update();
+  }
+  // Called while one of the Buttons screens is drawn: reads what is not read yet, and again when the lock changed.
+  _ctlDue() {
+    const k = this._ctl && this._ctl.p === this._dev ? this._ctl : null;
+    if (k && (k.busy || k.sw === this._lockSeen())) return;
+    Promise.resolve().then(() => this._ctlLoad());
+  }
+  // ----- Every screen under Settings, Buttons is drawn by BUTTONS:
+  // the Hatch's own page's file (PAGE-PART buttons.js above). Here is only what this app has of its own for them.
+  // What the Hatch says, for those screens: its answer to {"op":"controls"}. A firmware before 2026.12.68 does not
+  // tell what the night light button turns on: that is read from its sensor then. A firmware without the request at
+  // all (before 2026.12.66) has only that.
+  _bModel() {
+    const c = this._ctlNow(), saved = this._caps().nightSet ? this._nightSaved() : null;
+    if (c) { if (!this._ctl.night && saved) c.night = saved; return c; }
+    return saved ? { night: saved } : null;
+  }
+  // What is being chosen on them and is not saved yet (forgotten when another Hatch is opened or another screen shown).
+  _bWork() { return this._bw || (this._bw = {}); }
+  _bPlace() {
+    return { a: "data-act", lit: this._is("light", "night_light"), colors: COLORS, css: cssColor, hue: rgbwToHue, fromHue: hueToRgbw,
+      level: (v, k) => `<div class="row last">${I.sun}<input type="range" min="1" max="100" step="1" value="${v}" data-k="${k}" data-label="lbn" aria-label="Brightness"><span id="lbn" class="val">${v}%</span></div>` };
+  }
+  _bScreen(which) {
+    this._ctlDue();
+    const m = this._bModel();
+    if (which === "lock" && !(m && m.local_controls)) {
+      // A firmware before 2026.12.66: the one switch it has, and the night light button's light where it can be set.
+      return `      <section>
+        ${this._switch("Child Lock", this._id("switch", "toddler_lock"), this._is("switch", "toddler_lock"))}
+      </section>
+      ${m && m.night ? `<section class="navs"><button class="navrow plain" data-act="set" data-v="night"><span class="two">${BUTTONS.TITLES.night[0]}<small>${m.night.b}%</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></section>` : ""}`;
+    }
+    return BUTTONS.draw(which, m, this._bWork(), this._bPlace());
+  }
+  // A request of those screens. The Hatch's own page asks {"op":"night"}; a firmware before 2026.12.68 has no such
+  // request with values through Home Assistant, and is asked by its two actions instead.
+  async _bSend(ask) {
+    if (ask.op === "night" && !(this._ctlNow() && this._ctl.night)) {
+      if (ask.rgbw) await this._esp("night_light_set", { red: ask.rgbw[0], green: ask.rgbw[1], blue: ask.rgbw[2], white: ask.rgbw[3], brightness: ask.b });
+      else await this._esp("night_light_capture", {});
+      return;
+    }
+    await this._hatchDo(ask);
+  }
+  // What follows from a press on one of them (buttons.js, press()): the change is shown at once, the Hatch is asked,
+  // and then read again.
+  async _bDo(r) {
+    if (!r.ask) { if (r.say) this._say(r.say); this._rev++; this._update(); return; }
+    const c = this._ctlNow();
+    if (c && r.guess) r.guess(c);
+    this._rev++; this._update();
+    let yes = true;
+    try { await this._bSend(r.ask); } catch (err) { yes = false; this._say(err && err.message ? err.message : "The Hatch said no"); }
+    if (yes) {
+      if (r.done) r.done();
+      if (r.go != null && BUTTONS.TITLES[this._set]) this._set = r.go;
+      if (r.say) this._say(r.say);
+    }
+    await this._ctlLoad();
+    this._rev++; this._update();
+  }
+  // The favorites the Hatch's own app left on the card, offered for the touch ring (Settings, Sound).
   // this._stock: null (not asked), { p, busy }, { p, none }, { p, error }, or { p, items: [stockItem() + added],
   // scheds: [stockSchedule() + added] }: the favorites in the old ring's order, then the schedules the app had.
   async _stockLoad(p = this._dev) {
@@ -2176,6 +2802,9 @@ class HatchApp extends HTMLElement {
   }
   // In pieces through the Hatch's own actions wherever its firmware has them (any address, and another place
   // through the relay); else by the fetch, which needs an address the Hatch can reach this Home Assistant at.
+  _canManageRecordings() {
+    return this._recOk === this._dev && !!this._hass.user?.is_admin && this._caps().items;
+  }
   _canAddRecording() {
     const u = this._hass.user, c = this._caps();
     return this._recOk === this._dev && !!(u && u.is_admin) && (c.pieces || (c.fetch && !!this._hass.fetchWithAuth && !!this._recBase()));
@@ -2479,7 +3108,7 @@ class HatchApp extends HTMLElement {
     return `<span class="${cls} ico mus"><ha-icon icon="mdi:playlist-music"></ha-icon>${ok ? `<img loading="lazy" decoding="async" alt="" data-mus="1" src="${esc(m.image)}">` : ""}</span>`;
   }
   _musicList(pk) {
-    const st = this._edit.steps[pk.step], cur = st.music ? st.music.uri : "", q = pk.q.trim().toLowerCase();
+    const st = this._eCard(this._edit.steps[pk.step]), cur = st.music ? st.music.uri : "", q = pk.q.trim().toLowerCase();
     if (!this._playlists) return `<p class="hint"><span class="spin"></span> Reading your playlists…</p>`;
     const list = this._playlists.filter((x) => !q || x.name.toLowerCase().includes(q));
     if (!this._playlists.length) return `<p class="hint">${this._musicErr ? `Music Assistant didn't answer (${esc(this._musicErr)}).` : "No playlists."}</p>
@@ -2490,7 +3119,7 @@ class HatchApp extends HTMLElement {
       + (q ? "" : `<button class="ghost" data-act="musicrefresh"><ha-icon icon="mdi:refresh"></ha-icon>Read the list again</button>`);
   }
   _musicScreen() {
-    const pk = this._pick, st = this._edit.steps[pk.step], n = this._playlists ? this._playlists.length : 0;
+    const pk = this._pick, st = this._eCard(this._edit.steps[pk.step]), n = this._playlists ? this._playlists.length : 0;
     return `<button class="nonebtn ${st.music ? "" : "sel"}" data-act="picknomusic"><ha-icon icon="mdi:music-off"></ha-icon>No playlist</button>
       ${n > 8 ? `<input class="search" type="text" data-k="pickq" value="${esc(pk.q)}" placeholder="Search ${n} playlists" aria-label="Search playlists">` : ""}
       <div id="picklist">${this._musicList(pk)}</div>`;
@@ -2633,6 +3262,10 @@ class HatchApp extends HTMLElement {
     // A Hatch opened before Home Assistant had its actions (a restart): read once they are there.
     if (this._hass && this._dev && !this._ring && this._caps().items) this._loadData();
     if (!this._hass || !this._dev || !this._ring || this._busy || this._edit || this._pick) return;
+    if (this._tab === "more" && this._set === "clock" && !this._clockSaving) {
+      const minute = Math.floor(Date.now() / 60000);
+      if (this._clockMinute !== minute) { this._clockMinute = minute; this._ctlLoad(); }
+    }
     this._watchHatch();
     const pr = this._progress(), key = this._progKeyOf(pr);
     if (key !== (this._progKey || "")) {
@@ -2783,6 +3416,51 @@ class HatchApp extends HTMLElement {
     const day = (x) => new Date(x).toLocaleDateString("en-US", { timeZone: tz }), time = new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: tz });
     return day(t) === day(Date.now()) ? time : `${new Date(t).toLocaleDateString([], { weekday: "short", timeZone: tz })} ${time}`;
   }
+  async _readRecent() {
+    const p = this._dev, was = this._activity;
+    if (!p || (was && was.p === p && was.busy)) return;
+    const pending = this._activity = { p, busy: true, data: was && was.p === p ? was.data : null };
+    try {
+      const recent = [];
+      let offset = 0;
+      while (this._activity === pending && p === this._dev) {
+        const r = await this._hatchCall("hatch_request", { body: JSON.stringify({ op: "recent", offset }) }, p);
+        const page = r && r.status === 200 ? JSON.parse(r.body) : null;
+        if (!page || !Array.isArray(page.recent)) throw new Error();
+        recent.push(...page.recent);
+        if (page.next === -1) { pending.data = { recent, up: page.up }; break; }
+        if (page.next !== recent.length || page.next <= offset || page.next >= 32) throw new Error();
+        offset = page.next;
+      }
+    } catch (e) {
+      if (this._activity === pending) this._say("Can't reach the Hatch");
+    } finally {
+      if (this._activity === pending) { pending.busy = false; this._rev++; this._update(); }
+    }
+  }
+  _recentScreen() {
+    const c = this._ctlNow();
+    if (!c || !c.recent) return `<section class="log">${this._recentLog()}</section>`;
+    const current = this._activity && this._activity.p === this._dev ? this._activity : null;
+    if (!current) Promise.resolve().then(() => this._readRecent());
+    return recentSection(current && current.data, recentTitle, "data-act");
+  }
+  async _clockRequest(value) {
+    const p = this._dev, z = value === "@here" ? browserZone() : ZONES.find((entry) => entry[0] === value);
+    const ask = value === "@auto" ? { op: "zone_auto" } : value === "@time" ? { op: "set_time", epoch: Math.floor(Date.now() / 1000) }
+      : z ? { op: "zone", ...zoneBody(z) } : null;
+    if (!ask || !p || this._clockSaving) return;
+    this._clockSaving = true;
+    try {
+      await this._hatchDo(ask, p);
+      if (p === this._dev) this._say(z ? "Timezone set" : value === "@auto" ? "Timezone automatic" : "Clock set from this phone");
+    } catch (e) {
+      if (p === this._dev) this._say(e.message || "Can't reach the Hatch");
+    } finally {
+      this._clockSaving = false;
+      if (p === this._dev) await this._ctlLoad(p);
+    }
+  }
   _recentLog() {
     if (!this._log || this._log.dev !== this._dev || Date.now() - this._log.at > 60000) setTimeout(() => this._loadLog(), 0);
     const rows = this._logRows();
@@ -2839,19 +3517,6 @@ class HatchApp extends HTMLElement {
     this._call("light", "turn_off", { transition: FADE }, this._id("light", "night_light"));
     this._sound("stop");
   }
-  // Stores the schedule in the editor and returns what the read after it carries ({ entry, x }). What the editor
-  // does not change is sent as the Hatch last said it: on or paused; and "only once", unless it was changed here
-  // (newly made to run once, a schedule is on: one that has run once is paused on the Hatch).
-  async _storeSched(e) {
-    const kept = e.id ? this._scheds.find((y) => y.id === e.id) : null, entry = kept ? kept.entry : null;
-    const touched = !kept || !!e.once !== !!(e.from && "once" in e.from ? e.from.once : kept.once), once = touched ? !!e.once : !!kept.once;
-    const x = { name: e.name.trim(), time: e.time, days: DAYS.map(([d]) => d).filter((d) => e.days.includes(d)), steps: e.steps, fade_in: e.fade_in || 0, fade_out: e.fade_out || 0, sound_in: e.sound_in || 0,
-      once, sunrise: !!e.sunrise, wake_alarm: !!e.wake_alarm, snooze_minutes: e.snooze_minutes, pl: e.pl, hz: kept ? kept.hz : undefined,
-      on: kept ? (touched && once) || kept.on !== false : true };
-    await this._hatchDo(schedSave(x, entry, this._hatchLib()));
-    return { entry, x };
-  }
-  async _saveSched(e) { await this._reread(null, await this._storeSched(e)); }
   // The Hatch's lists are not the ones on the screen any more (409): they are read again. An editor that is open
   // keeps what was put into it and is tied again to the item it was opened on, found by its name: at its old place
   // if that is still it, else wherever an item of that name is, else it becomes a new one.
@@ -2878,25 +3543,29 @@ class HatchApp extends HTMLElement {
     try { await this._reread(...after); } catch (err) { this._notRead(); }
     return true;
   }
+  // Save. The request is the editor's (EDITOR.body); the place it is stored at is this app's to say: the item the
+  // editor is tied to, as the lists on the screen have it now. A schedule's "on" and "only once" that the editor did
+  // not change are sent as the Hatch last said them.
   async _saveEdit() {
     const e = this._edit;
     if (!e || this._saving) return;   // a second tap while the first is being saved
-    if (!e.name.trim()) return this._say("Give it a name");
-    // (A step the Hatch ends with its track has no length here and is left as the Hatch has it.)
-    if (e.steps.slice(0, -1).some((s) => !s.minutes && !(s.tm && s.tm.end === TRACK))) return this._say("Only the last step can stay on. Give the earlier steps a length.");
-    if (e.kind === "sched" && !e.days.length) return this._say("Pick at least one day");
+    const ring = e.kind === "ring" ? this._ring.items.slice() : null, kept = e.kind === "sched" && e.id ? this._scheds.find((y) => y.id === e.id) : null;
+    if (kept) { if (e.once === e.was.once) e.once = e.was.once = !!kept.once; e.enabled = kept.on !== false; }
+    e.i = ring ? (e.index != null && ring[e.index] ? ring[e.index].i : null) : kept ? kept.entry : null;
+    const r = EDITOR.body(e, this._ePlace());
+    if (r.say) return this._say(r.say);
     if (this._unread) return this._say("Not answering");
     this._saving = true;
     try {
       let after;
       try {
-        if (e.kind === "ring") {
-          const item = { name: e.name.trim(), steps: e.steps, pl: e.pl }, ring = this._ring.items.slice();
-          if (e.index != null && !ring[e.index]) throw Object.assign(new Error("That one is not there any more"), { conflict: true });
-          await this._hatchDo(ringSave(item, e.index == null ? null : ring[e.index].i, this._hatchLib()));
-          if (e.index == null) ring.push(item); else ring[e.index] = item;
-          after = [ring];
-        } else after = [null, await this._storeSched(e)];
+        if (ring && e.index != null && !ring[e.index]) throw Object.assign(new Error("That one is not there any more"), { conflict: true });
+        await this._hatchDo(r.ask);
+        // The item as this app keeps it, with the playlists its steps have: what the read after this carries.
+        const item = itemFromHatch({ ...r.ask.step, name: r.ask.name, plan: r.ask.plan }, this._hatchLib());
+        e.steps.forEach((s, k) => { const mine = s.mine || {}; if (mine.music && item.steps[k]) { item.steps[k].music = mine.music; if (mine.shuffle) item.steps[k].shuffle = true; } });
+        if (ring) { if (e.index == null) ring.push(item); else ring[e.index] = item; after = [ring]; }
+        else after = [null, { entry: e.i, x: item }];
       } catch (err) {
         if (err.conflict) await this._conflict(err); else this._say(`Couldn't save: ${err.message || err}`);
         return;
@@ -2935,8 +3604,15 @@ class HatchApp extends HTMLElement {
       if (this._tab !== "play") { this._tab = "play"; this._set = ""; this._edit = null; this._pick = null; this._showTimer = false; }
     }
     else if (a === "lib") this._lib = v;
-    else if (a === "set") this._set = v;
-    else if (a === "setback") this._set = "";
+    else if (a === "set") {
+      this._set = v; BUTTONS.fresh(this._bWork());
+      if (v === "recent") this._activity = null;
+      if (v === "clock") this._ctlLoad();
+    }
+    else if (a === "recent") await this._readRecent();
+    else if (a === "zonehere" || a === "timehere") await this._clockRequest(a === "zonehere" ? "@here" : "@time");
+    else if (a === "setback") { this._set = (this._setOpen() || [])[2] || ""; BUTTONS.fresh(this._bWork()); }
+    else if (/^b-/.test(a)) { const r = BUTTONS.press(a, v, el.dataset.f, this._bModel(), this._bWork(), this._bPlace()); if (r) await this._bDo(r); }
     else if (a === "day") this._day = v;
     else if (a === "menu") this._menu = this._menu === v ? null : v;
     else if (a === "color") this._setColor({ rgbw_color: JSON.parse(v), transition: FADE });
@@ -2946,6 +3622,28 @@ class HatchApp extends HTMLElement {
     else if (a === "fx") { if (this._effectNow() === v) this._stopRainbow(); else this._startEffect(v); }
     else if (a === "clockauto") this._clockAuto(v == null ? undefined : v === "1");
     else if (a === "scan") this._scanLibrary();
+    else if (a === "recname" || a === "recdel") {
+      const rec = this._entry(v), device = this._dev;
+      if (!rec?.rec || !this._canManageRecordings()) return;
+      const path = v.slice("hatch-library://".length);
+      let request;
+      if (a === "recname") {
+        const name = (await ask(this, { title: "Rename", input: { value: rec.name, maxlength: 48 }, ok: "Save" }) || "").trim();
+        if (name && name !== rec.name) request = { op: "rec_rename", path, name };
+      } else if (await ask(this, { title: `Delete "${rec.name}"?`, ok: "Delete", danger: true })) {
+        request = { op: "rec_delete", path };
+      }
+      if (request && device === this._dev) {
+        try {
+          await this._hatchDo(request, device);
+          if (device === this._dev) {
+            await this._readRecordings();
+            if (a === "recdel") this._say("Deleted");
+          }
+        } catch (err) { this._say(err.message || "The Hatch said no"); }
+      }
+    }
+    else if (a === "stock-go") { this._tab = "more"; this._set = "sound"; this._stockLoad(); }
     else if (a === "stock-read") this._stockLoad();
     else if (a === "stock-add") this._stockAdd(Number(v));
     else if (a === "stock-sched") this._stockAddSched(Number(v));
@@ -2955,25 +3653,31 @@ class HatchApp extends HTMLElement {
     else if (a === "reccancel") { if (this._recUp) this._recUp.cancel = true; }
     else if (a === "kind") { const pk = this._pick || this._pickPlay; pk.kind = /^\d+$/.test(v) ? Number(v) : v; pk.q = ""; if (pk.kind === REC_KIND) this._readRecordings(); }
     else if (a === "pickback") this._pick = null;
-    else if (a === "picknone") { const st = e.steps[this._pick.step]; st.sound = "None"; delete st.sound_uri; this._pick = null; }
+    else if (a === "picknone") { EDITOR.sound(e, ""); this._pick = null; }
     else if (a === "pick") {
       const x = this._entry(v);
-      if (x && this._pick) { const st = e.steps[this._pick.step]; st.sound = x.stock || x.name; if (x.stock) delete st.sound_uri; else st.sound_uri = x.uri; this._pick = null; }
+      if (x && this._pick) { EDITOR.sound(e, x.stock && STOCK_FILE[x.stock] ? STOCK_DIR + STOCK_FILE[x.stock] : x.uri || ""); delete this._eMine(e.step).said; this._pick = null; }
       else if (x) this._playKey(v);
     }
     else if (a === "preview") this._playKey(v);
     else if (a === "star") this._toggleStar(v);
-    else if (a === "e-pickmusic") { const sc = this._pageEl && this._pageEl.querySelector(".scroll"); this._restoreY = sc ? sc.scrollTop : null; this._pick = { step: i, music: true, q: "" }; this._loadMusic(); }
+    else if (a === "e-pickmusic") { const sc = this._pageEl && this._pageEl.querySelector(".scroll"); this._restoreY = sc ? sc.scrollTop : null; this._pick = { step: e.current, music: true, q: "" }; this._loadMusic(); }
     else if (a === "pickmusic") {
       const x = (this._playlists || []).find((y) => y.uri === v);
-      if (x && this._pick) { const st = e.steps[this._pick.step]; st.music = { uri: x.uri, name: x.name, type: "playlist", ...(x.image ? { image: x.image } : {}) }; this._pick = null; }
+      if (x && this._pick) { this._eMine(e.steps[this._pick.step]).music = { uri: x.uri, name: x.name, type: "playlist", ...(x.image ? { image: x.image } : {}) }; this._pick = null; }
     }
-    else if (a === "picknomusic") { const st = e.steps[this._pick.step]; delete st.music; delete st.shuffle; this._pick = null; }
+    else if (a === "picknomusic") { const mine = this._eMine(e.steps[this._pick.step]); delete mine.music; delete mine.shuffle; this._pick = null; }
     else if (a === "musicrefresh") { this._playlists = null; this._loadMusic(true); }
-    else if (a === "e-shuffle") { const st = e.steps[i]; if (st.shuffle) delete st.shuffle; else st.shuffle = true; }
-    else if (a === "e-picksound") { const sc = this._pageEl && this._pageEl.querySelector(".scroll"); this._restoreY = sc ? sc.scrollTop : null; this._pick = { step: i, kind: 0, q: "" }; }
+    else if (a === "e-shuffle") { const mine = this._eMine(e.step); if (mine.shuffle) delete mine.shuffle; else mine.shuffle = true; }
     else if (a === "alloff") this._allOff();
     else if (a === "toggle") this._call(v.split(".")[0], "toggle", {}, v);
+    else if (a === "alarms") {
+      // The wake-up alarms: shown at once, asked of the Hatch, put back if it says no.
+      const c = this._ctlNow(); if (!c || !c.local_controls) return;
+      const on = !c.local_controls.alarms_enabled; c.local_controls.alarms_enabled = on; this._rev++; this._update();
+      try { await this._hatchDo({ op: "alarms", on }); } catch (err) { c.local_controls.alarms_enabled = !on; this._rev++; this._update(); this._say(err && err.message ? err.message : "The Hatch said no"); }
+    }
+    else if (a === "fwcheck") { const id = this._devEntity("update", "firmware"); if (id) { this._call("homeassistant", "update_entity", {}, id); this._say("Checking…"); } }
     else if (a === "timer") { this._startTimer(Number(v)); this._showTimer = false; }
     else if (a === "moretime") {
       this._showTimer = false;
@@ -3014,9 +3718,9 @@ class HatchApp extends HTMLElement {
     else if (a === "addring") {
       if (this._unread) this._say("Not answering");
       else if (!r.room) this._say("No room for another one");
-      else this._edit = { kind: "ring", index: null, name: "", steps: [newStep()] };
+      else this._openEdit("ring", null);
     }
-    else if (a === "editring") this._edit = { kind: "ring", index: i, ...clone(r.items[i]), from: { name: r.items[i].name } };
+    else if (a === "editring") this._openEdit("ring", this._eFrom("ring", r.items[i]), { index: i, from: { name: r.items[i].name } });
     else if (a === "moveup" || a === "movedown") {
       const j = a === "moveup" ? i - 1 : i + 1;
       if (j >= 0 && j < r.items.length) {
@@ -3030,13 +3734,13 @@ class HatchApp extends HTMLElement {
         await this._alter({ op: "ring_delete", i: r.items[i].i }, [ring]);
       }
     }
-    else if (a === "ringtosched") { this._edit = { kind: "sched", id: null, name: r.items[i].name, time: "19:00", days: DAYS.map(([d]) => d), steps: clone(r.items[i].steps) }; this._tab = "sched"; }
+    else if (a === "ringtosched") { this._openEdit("sched", { ...this._eFrom("ring", r.items[i]), h: 19, m: 0, days: 127 }); this._tab = "sched"; }
     /* schedules */
     else if (a === "addsched" && (this._unread || !r.schedRoom)) this._say(this._unread ? "Not answering" : "No room for another one");
-    else if (a === "addsched") this._edit = { kind: "sched", id: null, name: "", time: "19:00", days: [this._day], steps: [newStep()] };
-    else if (a === "editsched") { const s = this._scheds.find((y) => y.id === v); this._edit = { kind: "sched", ...clone(s), from: { name: s.name, once: !!s.once } }; }
+    else if (a === "addsched") this._openEdit("sched", null);
+    else if (a === "editsched") { const s = this._scheds.find((y) => y.id === v); this._openEdit("sched", this._eFrom("sched", s), { id: s.id, from: { name: s.name, once: !!s.once } }); }
     else if (a === "dupsched" && !r.schedRoom) this._say("No room for another one");
-    else if (a === "dupsched") { const s = clone(this._scheds.find((x) => x.id === v)); this._edit = { kind: "sched", ...s, id: null, name: `${s.name} copy` }; }
+    else if (a === "dupsched") { const s = this._scheds.find((x) => x.id === v); this._openEdit("sched", { ...this._eFrom("sched", s), name: `${s.name} copy`, enabled: true }); }
     else if (a === "playsched") {
       const x = this._scheds.find((s) => s.id === v);
       await this._stopTimer();
@@ -3075,24 +3779,22 @@ class HatchApp extends HTMLElement {
       if (!ent) this._say("This Hatch's firmware has no restart button");
       else if (await ask(this, { title: "Restart this Hatch?", text: this._stockScale() ? "Light and sound stop for about fifteen seconds, then the light and a sound from its card come back by themselves." : "Light and sound stop, and it is back in about ten seconds.", ok: "Restart", danger: true })) this._call("button", "press", {}, ent);
     }
+    else if (a === "fwolder") {
+      const id = this._devEntity("update", "firmware"), device = this._dev;
+      const offer = () => {
+        const u = this._hass.states[id], attr = u && u.attributes;
+        if (u && u.state === "off" && attr && !attr.in_progress && attr.installed_version && attr.latest_version !== attr.installed_version) return attr.latest_version;
+      };
+      const version = offer();
+      if (version && await ask(this, { title: "Install this older version?", text: version, ok: "Install" })) {
+        if (device !== this._dev || version !== offer()) return this._say("The offered version changed");
+        try { await this._hatchDo({ op: "update_install", older: true, version }, device); }
+        catch (err) { this._say(err.message || "Installation failed"); }
+      }
+    }
     else if (a === "fwupdate") {
       const up = this._devEntity("update", "firmware"), to = up && (this._hass.states[up].attributes || {}).latest_version;
       if (up && await ask(this, { title: `Update to ${to}?`, text: "The Hatch restarts when it is done.", ok: "Update" })) this._call("update", "install", {}, up);
-    }
-    else if (a === "nb-color") { this._nb = { rgbw: JSON.parse(v), b: (this._nb || this._nightSaved() || { b: 50 }).b }; }
-    else if (a === "nightsave") {
-      const nb = this._nb || this._nightSaved();
-      if (nb) {
-        try { await this._esp("night_light_set", { red: nb.rgbw[0], green: nb.rgbw[1], blue: nb.rgbw[2], white: nb.rgbw[3], brightness: nb.b }); this._nb = null; this._say("Saved"); }
-        catch (err) { this._say(`Couldn't save it: ${err.message || err}`); }
-      }
-    }
-    else if (a === "nightcap") {
-      if (!this._is("light", "night_light")) this._say("Turn the light on first, the way the button should have it");
-      else {
-        try { await this._esp("night_light_capture", {}); this._say("The night-light button now turns on this light"); }
-        catch (err) { this._say(`Couldn't save it: ${err.message || err}`); }
-      }
     }
     else if (a === "delsched") {
       const s = this._scheds.find((x) => x.id === v);
@@ -3105,24 +3807,19 @@ class HatchApp extends HTMLElement {
       this._esp("routine_snooze", {}, true)
         .then(() => this._say(`Snoozed ${n} min`), () => this._say("No alarm to snooze"));
     }
-    else if (a === "e-alarm") { e.wake_alarm = !e.wake_alarm; if (e.wake_alarm && e.snooze_minutes == null) e.snooze_minutes = SNOOZE; }
-    else if (a === "e-sunrise") e.sunrise = !e.sunrise;
-    else if (a === "e-day") { const d = e.days; d.includes(v) ? d.splice(d.indexOf(v), 1) : d.push(v); }
-    else if (a === "e-color") { const st = e.steps[i]; if (!OWN_FX.includes(fxOf(st))) setFx(st, ""); st.light_on = true; st.rgbw = JSON.parse(v); }
-    else if (a === "e-rainbow") { const st = e.steps[i]; if (fxOf(st) === "rainbow") setFx(st, ""); else { st.light_on = true; setFx(st, "rainbow"); st.rgbw = RAINBOW[0]; delete st.rainbow_secs; } }
-    else if (a === "e-fx" && FX_MORE.includes(v)) { const st = e.steps[i]; if (fxOf(st) === v) setFx(st, ""); else { st.light_on = true; setFx(st, v); } }
-    else if (a === "e-lightoff") { e.steps[i].light_on = false; setFx(e.steps[i], ""); }
-    else if (a === "e-clockauto") { const st = e.steps[i], own = v == null ? !st.clock : v === "0"; if (!own) delete st.clock; else if (!st.clock) st.clock = autoClock(st); }
-    else if (a === "e-addstep") { if (e.steps.length < HATCH_STEPS) { const last = e.steps[e.steps.length - 1]; if (!last.minutes) last.minutes = 20; e.steps.push({ ...clone(last), minutes: null }); } }
-    else if (a === "e-delstep") e.steps.splice(i, 1);
-    else if (a === "e-try") {
-      const st = clone(e.steps[i]);
-      await this._stopTimer();
-      this._applyStep(st).then(() => this._startMusic(st));
-      this._say("Playing this step on the Hatch");
+    else if (e && /^e-/.test(a)) {
+      // The editor's presses: the Hatch's own page's file says what follows from one (PAGE-PART editor.js).
+      const r = EDITOR.press(a, v, e, this._ePlace());
+      if (r && r.pick) { const sc = this._pageEl && this._pageEl.querySelector(".scroll"); this._restoreY = sc ? sc.scrollTop : null; this._pick = { step: e.current, kind: 0, q: "" }; }
+      else if (r && r.play) {
+        const st = this._eCard(r.play);
+        await this._stopTimer();
+        this._applyStep(st).then(() => this._startMusic(st));
+        this._say("Playing this on the Hatch");
+      }
+      else if (r && r.close) { this._edit = null; this._pick = null; }
+      else if (r && (r.ask || r.say)) await this._saveEdit();
     }
-    else if (a === "e-save") await this._saveEdit();
-    else if (a === "e-cancel") { this._edit = null; this._pick = null; }
     if (!keepMenu) this._menu = null;
     this._rev++; this._update();
   }
@@ -3146,7 +3843,10 @@ class HatchApp extends HTMLElement {
       if (lab) lab.textContent = `${el.value}%`;
     }
     if (el.dataset.k === "seek") { const pos = el.parentNode.querySelector(".pos"); if (pos) pos.textContent = fmtClock(Number(el.value)); }
-    if (this._edit && el.dataset.f === "name") this._edit.name = el.value;
+    if (this._edit && /^e-/.test(el.dataset.k || "")) {
+      EDITOR.typed(el.dataset.k, el.value, this._edit);
+      if (el.type === "range") { const val = el.parentNode.querySelector(".val"); if (val) val.textContent = `${el.value}%`; }
+    }
     if (el.dataset.k === "pickq") {
       const pk = this._pick || this._pickPlay, box = this.shadowRoot.querySelector("#picklist");
       pk.q = el.value;
@@ -3154,32 +3854,16 @@ class HatchApp extends HTMLElement {
     }
   }
   _change(ev) {
-    const el = ev.target, k = el.dataset.k, f = el.dataset.f, e = this._edit;
-    if (e && f) {
-      const s = el.dataset.i == null ? null : e.steps[Number(el.dataset.i)];
-      // Leaving a text box fires "change"; redrawing here would swallow the tap that caused it.
-      if (f === "name") { e.name = el.value; return; }
-      if (f === "time") { e.time = el.value || e.time; return; }
-      if (f === "fade_in") { e.fade_in = Number(el.value) || 0; const m = e.steps[0].minutes; if (m) e.fade_out = Math.max(0, Math.min(e.fade_out || 0, m - e.fade_in)); }
-      else if (f === "fade_out") e.fade_out = Number(el.value) || 0;
-      else if (f === "once") e.once = el.value === "1";
-      else if (f === "sound_in") e.sound_in = Number(el.value) || 0;
-      else if (f === "snooze") e.snooze_minutes = Number(el.value) || 0;
-      else if (f === "brightness") s.brightness = Number(el.value);
-      else if (f === "clock") s.clock = Math.max(1, Math.min(100, Number(el.value)));
-      else if (f === "volume") s.volume = Number(el.value);
-      else if (f === "hue") { if (!OWN_FX.includes(fxOf(s))) setFx(s, ""); s.light_on = true; s.rgbw = hueToRgbw(Number(el.value)); }
-      else if (f === "minutes" && el.value === "custom") {
-        ask(this, { title: "How many minutes?", input: { value: s.minutes || 25, type: "number", inputmode: "numeric", maxlength: 3 }, ok: "Set" })
-          .then((t) => { if (t != null) s.minutes = Math.max(1, Math.min(720, parseInt(t, 10) || 25)); this._rev++; this._update(); });
-        return;
-      }
-      else if (f === "minutes") s.minutes = el.value === "0" ? null : Number(el.value);
-      else if (f === "copy" && el.value !== "") { const it = this._ring.items[Number(el.value)]; e.steps = clone(it.steps); if (!e.name) e.name = it.name; }
-      this._rev++; this._update();
+    const el = ev.target, k = el.dataset.k, e = this._edit;
+    if (e && /^e-/.test(k || "")) {
+      // The editor's fields (PAGE-PART editor.js). A text box, a time or a list shows its own new value: drawing here
+      // would swallow the tap that made it lose the keyboard.
+      const r = EDITOR.change(k, el.value, e, this._ePlace());
+      if (r && (r.draw || el.type === "range")) { this._rev++; this._update(); }
       return;
     }
     if (!k || k === "pickq") return;
+    if (k === "zone") return this._clockRequest(el.value);
     const n = Number(el.value);
     if (k === "bright") this._call("light", "turn_on", { brightness_pct: Math.max(1, n), transition: 0.3 }, this._id("light", "night_light"));
     else if (k === "volume") { this._setVol(n); this._call("media_player", "volume_set", { volume_level: n / 100 }, this._id("media_player", "speaker")); }
@@ -3198,13 +3882,13 @@ class HatchApp extends HTMLElement {
       }
     }
     else if (k === "pulse") { const ent = this._devEntity("number", "pulse_strength"); if (ent) this._call("number", "set_value", { value: n }, ent); }
-    else if (k === "volcap") { const ent = this._devEntity("number", "loudest_volume"); if (ent) this._call("number", "set_value", { value: Math.max(10, Math.min(100, n)) }, ent); }
-    else if (k === "shake") { const ent = this._devEntity("select", "shake"); if (ent) this._call("select", "select_option", { option: el.value }, ent); }
-    else if (k === "nb-bright" || k === "nb-hue") {
-      const was = this._nb || this._nightSaved() || { rgbw: [0, 0, 0, 255], b: 50 };
-      this._nb = k === "nb-hue" ? { rgbw: hueToRgbw(n), b: was.b } : { rgbw: was.rgbw, b: Math.max(1, Math.min(100, n)) };
+    else if (/^b-/.test(k || "")) {
+      BUTTONS.change(k, el.value, this._bModel(), this._bWork(), this._bPlace());
+      if (el.type !== "range") return;   // (no redraw under the hands: a time shows its own new value)
       this._rev++; this._update();
     }
+    else if (k === "volcap") { const ent = this._devEntity("number", "loudest_volume"); if (ent) this._call("number", "set_value", { value: Math.max(10, Math.min(100, n)) }, ent); }
+    else if (k === "shake") { const ent = this._devEntity("select", "shake"); if (ent) this._call("select", "select_option", { option: el.value }, ent); }
     else if (k === "fwaddress") {
       const ad = this._devEntity("text", "update_address"), url = el.value.trim();
       if (url && !/^https?:\/\/\S+$/.test(url)) this._say("Not a web address");
@@ -3257,14 +3941,14 @@ class HatchApp extends HTMLElement {
     if (active && active.tagName === "INPUT" && active.type === "text" && this._sig.startsWith(`${this._rev}|`)) return;
     this._sig = sig;
     if (!this._stage) {
-      root.innerHTML = `<style>${STYLE}</style><div class="app"><div class="col"><div class="top"></div><div class="stage"></div><div class="toasts"></div><div class="bottom"></div></div></div>`;
+      root.innerHTML = `<style>${STYLE}</style><div class="app"><div class="col"><div class="top"></div><div class="stage"></div><div class="toasts"></div><div class="bottom" id="foot"></div></div></div>`;
       this._top = root.querySelector(".top"); this._stage = root.querySelector(".stage"); this._toasts = root.querySelector(".toasts"); this._bottom = root.querySelector(".bottom");
     }
     // The bar and the tab bar stay where they are and are changed in place. Another screen comes in beside the old
     // one (deeper: from the right, back: from the left, another tab: a fade); the same screen is changed in place,
     // so it keeps its scroll position and what changes animates.
     const pk = this._pick || this._pickPlay, parts = this._parts();
-    const at = { dev: this._dev || "", tab: this._dev ? this._tab : "", edit: !!this._edit, pick: !!this._pick, set: (this._setOpen() || [""])[0] }, depth = (x) => (x.dev ? 1 : 0) + (x.edit ? 1 : 0) + (x.pick ? 1 : 0) + (x.set ? 1 : 0);
+    const at = { dev: this._dev || "", tab: this._dev ? this._tab : "", edit: !!this._edit, pick: !!this._pick, set: (this._setOpen() || [""])[0], under: (this._setOpen() || [])[2] || "" }, depth = (x) => (x.dev ? 1 : 0) + (x.edit ? 1 : 0) + (x.pick ? 1 : 0) + (x.set ? 1 : 0) + (x.under ? 1 : 0);
     const screen = [at.dev, at.tab, at.edit ? "e" : "", at.pick ? "p" : "", at.set].join("|"), view = [screen, this._lib, pk.kind].join("|");
     let sc = this._pageEl && this._pageEl.querySelector(".scroll");
     if (screen !== this._screen) {
@@ -3300,13 +3984,13 @@ class HatchApp extends HTMLElement {
       const wait = !here.length && far && !far.view && !far.err ? `<div class="empty">Loading the ${esc(far.label.toLowerCase())}'s Hatches…</div>` : "";
       return { devs, d: null, foot: "", toast: note, body: wait || this._deviceList(here) + this._newList() };
     }
-    const d = this._info(), list = [["play", "Play", "mdi:play-circle-outline"], ["sched", "Schedule", "mdi:calendar-clock"], ["more", "Settings", "mdi:cog"]];
+    const d = this._info(), list = [["play", "Play", I.music], ["sched", "Schedule", I.cal], ["more", "Settings", I.cog]], tab = list.some(([v]) => v === this._tab) ? this._tab : "play";
     if (!this._caps().items) return { devs, d, foot: "", toast: note, body: this._outdated(d) };
     const body = !this._ring ? `<div class="empty">Loading…</div>` : this._pick ? this._pickScreen() : this._edit ? this._editor()
       : ({ sched: () => this._sched(), more: () => this._more() }[this._tab] || (() => this._play()))();
-    const foot = this._pick ? `<footer><button class="ghost" data-act="pickback"><ha-icon icon="mdi:chevron-left"></ha-icon>Back</button></footer>`
-      : this._edit ? `<footer><button class="ghost" data-act="e-cancel">Cancel</button><button class="primary" data-act="e-save">Save</button></footer>` : tabs(list, this._tab);
-    return { devs, d, foot, body: `${d.online ? "" : `<div class="warn">Not answering</div>`}${body}`,
+    const foot = this._pick ? `<footer><button class="ghost" data-act="pickback">${I.back}Back</button></footer>`
+      : this._edit ? `<footer><button class="ghost" data-act="e-cancel">Cancel</button><button class="primary" data-act="e-save">Save</button></footer>` : `<div class="tabs">${list.map(([v, l, i]) => `<button class="${tab === v ? "on" : ""}" data-act="tab" data-v="${v}" aria-pressed="${tab === v}">${i}${l}</button>`).join("")}</div>`;
+    return { devs, d, foot, body: `${d.online ? "" : `<div class="warn bad">Not answering</div>`}${this._ring && !this._pick && !this._edit ? this._notes() + (tab === "play" && !["light", "ring"].includes(this._lib) ? "" : this._volRow()) : ""}${body}`,
       toast: this._working ? `<div class="toast"><span class="spin"></span>${esc(this._working)}</div>` : this._toast ? `<div class="toast">${esc(this._toast)}</div>` : "" };
   }
   // A Hatch whose firmware does not keep its own lists: its name, the firmware it has, and the way to update it.
@@ -3394,7 +4078,7 @@ class HatchApp extends HTMLElement {
   }
   // Where a Hatch gets its power: a cable, its charging base, or its battery. Null for a Hatch with no battery
   // (a Rest) and while the readings are not there.
-  _pwr(pw) { return pw ? `<span class="pwr${pw.low ? " pwlow" : ""}${pw.kind === "battery" ? "" : " chg"}" title="${esc(pw.text)}" role="img" aria-label="${esc(pw.text)}">${battSvg(pw.n, !!pw.bolt)}</span>` : ""; }
+  _pwr(pw) { return pw ? `<span class="pwr${pw.low ? " low" : ""}${pw.kind === "battery" ? "" : " chg"}" title="${esc(pw.text)}" role="img" aria-label="${esc(pw.text)}">${battSvg(pw.n, !!pw.bolt)}</span>` : ""; }
   _power(p) {
     const st = (d, k) => (this._hass.states[`${d}.${p}_${k}`] || {}).state;
     const pct = Number(st("sensor", "battery"));
@@ -3404,16 +4088,16 @@ class HatchApp extends HTMLElement {
     const bolt = cable || base;   // on power, full or not, as a phone shows it
     const step = Math.max(10, Math.min(100, Math.round(n / 10) * 10)), low = n <= 20, short = `${n}%`;
     // The header shows the level always, green while the Hatch has power; Settings says which.
-    if (cable) return { n, charging, bolt, kind: "cable", icon: `mdi:battery-charging-${step}`, text: charging ? `Plugged in · charging ${n}%` : `Plugged in · ${n}%`, short };
-    if (base) return { n, charging, bolt, kind: "base", icon: `mdi:battery-charging-${step}`, text: charging ? `On its base · charging ${n}%` : `On its base · ${n}%`, short };
+    if (cable) return { n, charging, bolt, kind: "cable", icon: `mdi:battery-charging-${step}`, text: `Plugged in · ${n}%`, short };
+    if (base) return { n, charging, bolt, kind: "base", icon: `mdi:battery-charging-${step}`, text: `On its base · ${n}%`, short };
     return { n, kind: "battery", low, icon: low ? "mdi:battery-alert-variant-outline" : step === 100 ? "mdi:battery" : `mdi:battery-${step}`, text: `On battery · ${n}%`, short };
   }
   _art(step) {
-    const icon = step.sound && step.sound !== "None" ? this._sicon(step) : step.light_on ? "mdi:lightbulb-night" : "mdi:power-sleep";
+    const icon = step.sound && step.sound !== "None" ? I.note : step.light_on ? I.bulb : I.power;
     const disc = `<span class="disc" style="${step.light_on ? fxCss(fxOf(step), step.rgbw) : "--c:#27447a"}"></span>`;
     // A playlist shows its own picture: it is what will be heard.
     if (step.music) return `<span class="art">${disc}${this._mthumb(step.music, "tile")}</span>`;
-    return `<span class="art">${disc}<span class="tile">${hasArt(this._sart(step)) ? artImg(this._sart(step), "timg") : `<ha-icon icon="${icon}"></ha-icon>`}</span></span>`;
+    return `<span class="art">${disc}<span class="tile">${icon}${hasArt(this._sart(step)) ? artImg(this._sart(step), "pic in") : ""}</span></span>`;
   }
   _sname(s) {
     if (!s.sound_uri) return STOCK_LABEL[s.sound] || s.sound;
@@ -3425,49 +4109,51 @@ class HatchApp extends HTMLElement {
     const x = this._entry(s.sound_uri || `stock:${s.sound}`);
     return (x && x.art) || null;
   }
-  _sicon(s) {
-    if (!s.sound || s.sound === "None") return "mdi:volume-off";
-    const x = this._entry(s.sound_uri || `stock:${s.sound}`);
-    return (x && x.icon) || "mdi:music-note";
-  }
   _stepText(s) {
     const n = (v) => esc(Number(v) || 0);   // what is stored for a step is drawn as numbers and escaped names
     return `${s.light_on ? `${fxOf(s) ? FX[fxOf(s)][0] : "Light"} ${n(s.brightness)}%` : "Light off"} · ${s.music ? `${esc(s.music.name)} ${n(s.volume)}%` : s.sound !== "None" ? `${esc(this._sname(s))} ${n(s.volume)}%` : "No sound"}${s.clock ? ` · Clock ${n(s.clock)}%` : ""}`;
   }
-  _nowBar() {
+  // What is on now, for the top row of every screen: the light, then the sound. Worded as the Hatch's own page does.
+  _nowText(d) {
+    if (d && d.online === false) return "Not reachable";
     const l = this._st("light", "night_light"), m = this._st("media_player", "speaker");
     const on = l.state === "on", snd = this._soundNow(this._dev, true), fx = on ? this._effectNow() : "";
-    const paused = m.state === "paused", sounding = m.state === "playing", muted = !!m.attributes.is_volume_muted;
-    const timer = this._is("script", "sleep_timer"), vol = this._volNow();
-    // The sound's own controls are on every screen: the volume always, the position while something with a length
-    // plays. One round button: pause what is playing, carry on with what is paused, or start the last sound again.
+    if (!on && !snd) return "Off";
+    const bright = l.attributes.brightness ? Math.round(l.attributes.brightness / 2.55) : 0, muted = !!m.attributes.is_volume_muted;
+    // "on repeat": a sound that goes round. A story, a piece of music, a meditation or a recording has an end to wait for.
+    const x = snd ? this._entry(this._playingKey()) : null, rep = !!x && m.attributes.repeat === "one" && ![2, 3, 4, REC_KIND].includes(x.kind);
+    const light = on ? `${fx === "rainbow" ? "Rainbow" : fx ? FX[fx][0] : "Light on"} ${bright}%` : "";
+    const sound = snd ? `${snd} ${m.state === "paused" ? "· paused" : muted ? "· muted" : `${this._volNow()}%${rep ? " · on repeat" : ""}`}` : "";
+    return [light, sound].filter(Boolean).join(" · ");
+  }
+  // The sound's own controls: mute, the volume, and one round button (pause what is playing, carry on with what is
+  // paused, or start the last sound again).
+  _volRow() {
+    const m = this._st("media_player", "speaker"), paused = m.state === "paused", sounding = m.state === "playing", muted = !!m.attributes.is_volume_muted, vol = this._volNow();
     const last = sounding || paused ? null : this._entry(this._lastKey());
-    const pp = sounding ? `<button class="pp" data-act="pause" aria-label="Pause" title="Pause">${I_PAUSE}</button>`
-      : paused ? `<button class="pp" data-act="resume" aria-label="Resume" title="Resume">${I_PLAY}</button>`
-      : `<button class="pp" data-act="playlast" ${last ? `aria-label="Play ${esc(last.name)}" title="Play ${esc(last.name)}"` : `aria-label="Play" title="Pick a sound under Play" disabled`}>${I_PLAY}</button>`;
-    const volRow = `<div class="row vol"><button class="iconbtn spk ${muted ? "on" : ""}" data-act="mute" aria-pressed="${muted}" aria-label="${muted ? "Unmute" : "Mute"}" title="${muted ? "Unmute" : "Mute"}"><ha-icon icon="${muted ? "mdi:volume-off" : vol >= 50 ? "mdi:volume-high" : "mdi:volume-medium"}"></ha-icon></button>
+    const pp = sounding ? `<button class="pp" data-act="pause" aria-label="Pause">${I.pause}</button>`
+      : paused ? `<button class="pp" data-act="resume" aria-label="Resume">${I.play}</button>`
+      : `<button class="pp" data-act="playlast" aria-label="Play" ${last ? `title="Play ${esc(last.name)}"` : "disabled"}>${I.play}</button>`;
+    return `<div class="row"><button class="iconbtn ${muted ? "on" : ""}" data-act="mute" aria-pressed="${muted}" aria-label="${muted ? "Unmute" : "Mute"}">${muted ? I.mute : I.vol}</button>
       <input type="range" min="0" max="100" value="${vol}" class="${muted ? "dim" : ""}" data-k="volume" data-label="lv" aria-label="Volume"><span id="lv" class="val">${vol}%</span>${pp}</div>`;
-    // The card is the way to "adjust this": a tap opens Play (the color dot: the light; the rest: the sound that is
-    // playing, or the light when there is none). See "nowgo" in _click().
-    if (!on && !snd) return `<div class="now off"><button class="nowtap" data-act="nowgo" title="Play something"><span class="lamp"></span>
-      <span class="dn"><b>Off</b></span></button>${volRow}</div>`;
-    const bright = l.attributes.brightness ? Math.round(l.attributes.brightness / 2.55) : 0;
+  }
+  // Under the top row, on every screen: a snoozed alarm's button, and the timer once its button is tapped or while it runs.
+  _notes() {
+    const timer = this._is("script", "sleep_timer"), sn = this._snoozeNow();
     let end = 0; try { end = Number(localStorage.getItem(`hatch-app-timer-${this._dev}`)) || 0; } catch (e) { /* ok */ }
     const endTxt = timer && end > Date.now() ? new Date(end).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-    const status = timer ? `Turns off${endTxt ? ` at ${endTxt}` : " on a timer"}` : "";
-    const pr = snd ? this._progress() : null; this._progKey = this._progKeyOf(pr);
-    const prog = !pr ? "" : `<div class="prog"><span class="pos">${fmtClock(pr.pos)}</span>${pr.seek
+    const more = this._caps().more ? `<button class="chip" data-act="moretime" data-v="15" title="Puts the end that is coming off by 15 minutes; with everything off, brings back what was last on for 15 minutes">15 more minutes</button>` : "";
+    return `${sn ? `<div class="timer"><button class="small" data-act="snooze">Snooze ${sn} min</button></div>` : ""}${
+      this._showTimer || timer ? `<div class="timer${timer ? "" : " pick"}">${timer ? `<span>Turns off${endTxt ? ` at ${endTxt}` : " on a timer"}</span><button class="small" data-act="timeroff">Cancel timer</button>${more}`
+        : `<span>Turn off in</span>${TIMERS.map((t) => `<button class="chip" data-act="timer" data-v="${t}" aria-label="${t} minutes">${t}</button>`).join("")}<span>min</span>`}</div>${
+        !timer && more ? `<div class="timer">${more}</div>` : ""}` : ""}`;
+  }
+  // The place in a story, a piece of music or a recording, where there is one: the first row of Play.
+  _nowBar() {
+    const snd = this._soundNow(this._dev, true), pr = snd ? this._progress() : null; this._progKey = this._progKeyOf(pr);
+    return !pr ? "" : `<div class="nowp"><div class="prog"><span class="pos">${fmtClock(pr.pos)}</span>${pr.seek
       ? `<input type="range" min="0" max="${Math.round(pr.dur)}" step="1" value="${Math.round(pr.pos)}" data-k="seek" data-ent="${esc(pr.seek)}" data-key="${esc(pr.key)}" data-dur="${pr.dur}" aria-label="Position in the track">`
-      : `<span class="pbar" role="progressbar" aria-label="How far along" aria-valuemin="0" aria-valuemax="${Math.round(pr.dur)}" aria-valuenow="${Math.round(pr.pos)}"><i style="width:${(100 * pr.pos / pr.dur).toFixed(2)}%"></i></span>`}<span>${fmtClock(pr.dur)}</span></div>`;
-    return `<div class="now"><button class="nowtap" data-act="nowgo" title="Adjust the light and sound"><span class="lamp ${on ? "lit" : ""}" style="${fxCss(fx, l.attributes.rgbw_color)}"></span>
-      <span class="dn"><b>${[on ? `${fx === "rainbow" ? "Rainbow" : fx ? FX[fx][0] : snd ? "Light" : "Light on"} ${bright}%` : "",
-        snd ? `${esc(snd)} ${paused ? "· paused" : muted ? "· muted" : `${vol}%`}` : ""].filter(Boolean).join(" · ")}</b>${status ? `<small>${status}</small>` : ""}</span></button>
-      <button class="iconbtn ${this._showTimer || timer ? "on" : ""}" data-act="timerui" aria-label="Turn off after a while" aria-expanded="${!!this._showTimer}"><ha-icon icon="mdi:timer-outline"></ha-icon></button>
-      ${this._snoozeNow() ? `<button class="small" data-act="snooze">Snooze</button>` : ""}
-      <button class="iconbtn pow" data-act="alloff" aria-label="Turn off" title="Turn off"><ha-icon icon="mdi:power"></ha-icon></button>${prog}${volRow}</div>
-      ${this._showTimer ? `<div class="timer${timer ? "" : " pick"}">${timer ? `<span>${status}</span><button class="small" data-act="timeroff">Cancel timer</button>`
-        : `<span>Turn off in</span>${TIMERS.map((t) => `<button class="chip" data-act="timer" data-v="${t}" aria-label="${t} minutes">${t}</button>`).join("")}<span>min</span>`}${
-        (() => { const more = this._caps().more ? `<button class="chip" data-act="moretime" data-v="15" title="Puts the end that is coming off by 15 minutes; with everything off, brings back what was last on for 15 minutes">15 more minutes</button>` : ""; return timer ? `${more}</div>` : `</div>${more ? `<div class="timer">${more}</div>` : ""}`; })()}` : ""}`;
+      : `<span class="pbar" role="progressbar" aria-label="How far along" aria-valuemin="0" aria-valuemax="${Math.round(pr.dur)}" aria-valuenow="${Math.round(pr.pos)}"><i style="width:${(100 * pr.pos / pr.dur).toFixed(2)}%"></i></span>`}<span>${fmtClock(pr.dur)}</span></div></div>`;
   }
   // LEGACY-MOVE (remove after 2.2, and where it is drawn): what an earlier version kept in Home Assistant is still there.
   _unmovedNote() {
@@ -3490,110 +4176,87 @@ class HatchApp extends HTMLElement {
     const active = this._st("light", "night_light").state === "on" || this._st("media_player", "speaker").state === "playing";
     if (this._unread) return `<div class="title"><h2>Touch ring</h2></div><div class="empty"><ha-icon icon="mdi:lan-disconnect"></ha-icon><p>Not answering</p></div>`;
     return `
-      <div class="title"><h2>Touch ring</h2><button class="round" data-act="addring" aria-label="Add to the touch ring"><ha-icon icon="mdi:plus"></ha-icon></button></div>
+      <div class="title"><h2>Touch ring</h2><button class="round" data-act="addring" aria-label="Add to the touch ring">${I.plus}</button></div>
       ${this._unmovedNote()}${this._keptNote("ring")}
       ${r.items.length ? r.items.map((it, i) => `
         <div class="card ${active && cur === it.i ? "cur" : ""}">
           <span class="num">${i + 1}</span>
-          <button class="main" data-act="playring" data-i="${i}" aria-label="Play ${esc(it.name)}">${this._art(it.steps[0])}<span class="txt"><b>${esc(it.name)}</b><small>${esc(fmtDur(it.steps))}</small></span></button>
-          <button class="iconbtn" data-act="menu" data-v="r${i}" aria-label="More for ${esc(it.name)}" aria-expanded="${this._menu === `r${i}`}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
+          <button class="main" data-act="playring" data-i="${i}" aria-label="Play ${esc(it.name)}">${this._art(it.steps[0])}<span class="txt"><b>${esc(it.name)}</b><small>${this._stepText(it.steps[0])}</small></span></button>
+          <button class="iconbtn" data-act="menu" data-v="r${i}" aria-label="More for ${esc(it.name)}" aria-expanded="${this._menu === `r${i}`}">${I.dots}</button>
           ${this._menu === `r${i}` ? `<div class="menu">
-            <button data-act="editring" data-i="${i}"><ha-icon icon="mdi:pencil"></ha-icon>Edit</button>
-            ${i > 0 ? `<button data-act="moveup" data-i="${i}"><ha-icon icon="mdi:arrow-up"></ha-icon>Move up</button>` : ""}
-            ${i < r.items.length - 1 ? `<button data-act="movedown" data-i="${i}"><ha-icon icon="mdi:arrow-down"></ha-icon>Move down</button>` : ""}
-            <button data-act="ringtosched" data-i="${i}"><ha-icon icon="mdi:calendar-plus"></ha-icon>Schedule</button>
-            <button class="danger" data-act="delring" data-i="${i}"><ha-icon icon="mdi:trash-can-outline"></ha-icon>Remove</button></div>` : ""}
+            <button data-act="editring" data-i="${i}">${I.pencil}Edit</button>
+            ${i > 0 ? `<button data-act="moveup" data-i="${i}">${I.up}Move up</button>` : ""}
+            ${i < r.items.length - 1 ? `<button data-act="movedown" data-i="${i}">${I.down}Move down</button>` : ""}
+            <button data-act="ringtosched" data-i="${i}">${I.cal}Schedule</button>
+            <button class="danger" data-act="delring" data-i="${i}">${I.trash}Remove</button></div>` : ""}
         </div>`).join("") + ``
-        : `<div class="empty"><ha-icon icon="mdi:gesture-tap"></ha-icon><p>Nothing on the touch ring.</p><button class="primary" data-act="addring"><ha-icon icon="mdi:plus"></ha-icon>Add the first one</button></div>`}`;
+        : `<div class="empty">${I.ring}<p>Nothing on the touch ring yet.</p><button class="primary" data-act="addring">${I.plus}Add the first one</button>${this._caps().stock ? '<button class="ghost" data-act="stock-go">Bring over from the Hatch app</button>' : ""}</div>`}`;
   }
   _sched() {
     const day = this._day, list = this._scheds.filter((s) => (s.days || []).includes(day));
-    return `${this._nowBar()}
-      <div class="title"><h2>Schedule</h2><button class="round" data-act="addsched" aria-label="Add a schedule"><ha-icon icon="mdi:plus"></ha-icon></button></div>
-      ${(() => { const nx = this._caps().startNext && this._nextSched(); return nx ? `<button class="ghost wide" data-act="startnext"><ha-icon icon="mdi:play-speed"></ha-icon>Start “${esc(nx.name)}” (${esc(nx.time)}) now</button>` : ""; })()}
+    return `<div class="title"><h2>Schedule</h2><button class="round" data-act="addsched" aria-label="Add a schedule">${I.plus}</button></div>
+      ${(() => { const nx = this._caps().startNext && this._nextSched(); return nx ? `<button class="ghost wide" data-act="startnext">${I.play}Start “${esc(nx.name)}” (${esc(nx.time)}) now</button>` : ""; })()}
       <div class="days week">${DAYS.map(([d, l]) => `<button class="day ${d === day ? "sel" : ""}" data-act="day" data-v="${d}" aria-label="${d}" aria-pressed="${d === day}">${l}${this._scheds.some((s) => (s.days || []).includes(d)) ? "<i></i>" : ""}</button>`).join("")}</div>
       ${this._unmovedNote()}${this._keptNote("sched")}
       ${this._unread ? `<div class="empty"><ha-icon icon="mdi:lan-disconnect"></ha-icon><p>Not answering</p></div>` : ""}
       ${list.length ? list.map((s) => { const on = this._schedOn(s);
         return `<div class="card ${on ? "" : "dim"}"><span class="when">${fmtTime(s.time).replace(" ", "<br>")}</span>
           <button class="main" data-act="editsched" data-v="${esc(s.id)}">${this._art(s.steps[0])}<span class="txt"><b>${esc(s.name)}</b><small>${on ? esc(fmtDur(s.steps) + (s.once && s.once_date ? ` · once, ${dayName(s.once_date)}` : "") + (this._skips(s) ? ` · skips ${dayName(s.skip_date)}` : "")) : "Turned off"}</small></span></button>
-          <button class="iconbtn" data-act="menu" data-v="s${esc(s.id)}" aria-label="More for ${esc(s.name)}" aria-expanded="${this._menu === `s${s.id}`}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
+          <button class="iconbtn" data-act="menu" data-v="s${esc(s.id)}" aria-label="More for ${esc(s.name)}" aria-expanded="${this._menu === `s${s.id}`}">${I.dots}</button>
           ${this._menu === `s${s.id}` ? `<div class="menu">
-            <button data-act="playsched" data-v="${esc(s.id)}"><ha-icon icon="mdi:play"></ha-icon>Play now</button>
-            <button data-act="editsched" data-v="${esc(s.id)}"><ha-icon icon="mdi:pencil"></ha-icon>Edit</button>
-            <button data-act="dupsched" data-v="${esc(s.id)}"><ha-icon icon="mdi:content-copy"></ha-icon>Duplicate</button>
-            ${on && !s.once ? `<button data-act="skipsched" data-v="${esc(s.id)}"><ha-icon icon="mdi:${this._skips(s) ? "calendar-check" : "calendar-remove"}"></ha-icon>${this._skips(s) ? "Don't skip" : "Skip next time"}</button>` : ""}
-            <button data-act="togglesched" data-v="${esc(s.id)}"><ha-icon icon="mdi:${on ? "pause" : "play"}-circle-outline"></ha-icon>${on ? "Turn off" : "Turn on"}</button>
-            <button class="danger" data-act="delsched" data-v="${esc(s.id)}"><ha-icon icon="mdi:trash-can-outline"></ha-icon>Delete</button></div>` : ""}
-        </div>`; }).join("") : this._unread ? "" : `<div class="empty"><ha-icon icon="mdi:calendar-blank"></ha-icon><p>Nothing scheduled.</p></div>`}
+            <button data-act="playsched" data-v="${esc(s.id)}">${I.play}Play now</button>
+            <button data-act="editsched" data-v="${esc(s.id)}">${I.pencil}Edit</button>
+            <button data-act="dupsched" data-v="${esc(s.id)}">${I.copy}Duplicate</button>
+            ${on && !s.once ? `<button data-act="skipsched" data-v="${esc(s.id)}">${I.cal}${this._skips(s) ? "Don't skip" : "Skip next time"}</button>` : ""}
+            <button data-act="togglesched" data-v="${esc(s.id)}">${I.power}${on ? "Turn off" : "Turn on"}</button>
+            <button class="danger" data-act="delsched" data-v="${esc(s.id)}">${I.trash}Delete</button></div>` : ""}
+        </div>`; }).join("") : this._unread ? "" : `<div class="empty">${I.cal}<p>Nothing scheduled for ${DAY_NAMES[DAYS.findIndex(([k]) => k === day)] || "this day"}.</p></div>`}
       `;
   }
-  _editor() {
-    const e = this._edit, ring = e.kind === "ring";
-    return `<section>
-        <label class="field">Name<input type="text" maxlength="32" data-f="name" value="${esc(e.name)}" placeholder="${ring ? "Bedtime" : "Time to rise"}"></label>
-        ${ring ? "" : `<label class="field">Starts at<input type="time" data-f="time" value="${esc(e.time)}"></label>
-          <div class="field">On<div class="days">${DAYS.map(([d, l]) => `<button class="day ${e.days.includes(d) ? "sel" : ""}" data-act="e-day" data-v="${d}" aria-label="${d}" aria-pressed="${e.days.includes(d)}">${l}</button>`).join("")}</div></div>
-          ${this._ring.items.length ? `<label class="field">Copy from the touch ring<select data-f="copy"><option value="">Choose…</option>${this._ring.items.map((it, i) => `<option value="${i}">${esc(it.name)}</option>`).join("")}</select></label>` : ""}`}
-      </section>
-      ${e.steps.map((s, i) => this._stepEditor(s, i, e.steps.length)).join("")}
-      ${this._fadeEditor(e)}
-      ${this._optionsEditor(e)}
-      ${e.steps.length < HATCH_STEPS ? `<button class="ghost wide" data-act="e-addstep"><ha-icon icon="mdi:plus"></ha-icon>Add a step that follows</button>` : ""}`;
+  /* ----- the editor of a touch ring item or a schedule: the Hatch's own page's file (PAGE-PART editor.js) ----- */
+  // Here is only what this app has of its own for it. The editor holds an item as the Hatch has it. The lists on
+  // the screen are this app's items (itemFromHatch), so one goes into the editor as the request that would store it
+  // (ringSave, schedSave). A step's `mine` is this app's: its playlist (music, shuffle), which is kept in Home
+  // Assistant and not on the Hatch, and the name the Hatch gave for a built-in sound this app has no file for (said).
+  _editor() { return EDITOR.draw(this._edit, this._ePlace()); }
+  _eMine(s) { return s.mine || (s.mine = {}); }
+  // A step of the editor as this app's step (to name its sound, to play it, to keep its playlist).
+  _eCard(s) {
+    const c = stepFromHatch(s, s.timing, this._hatchLib()), mine = s.mine || {};
+    if (mine.said && mine.said[0] === s.uri && s.uri) c.sound = mine.said[1];
+    if (mine.music) { c.music = mine.music; if (mine.shuffle) c.shuffle = true; }
+    return c;
   }
-  // Once, a slow sound and the wake-up alarm, for a schedule. Any sound will do for an alarm, and an alarm the
-  // Hatch has stays one.
-  _optionsEditor(e) {
-    if (e.kind !== "sched") return "";
-    const s = e.steps[0], sound = s.sound !== "None", now = e.sound_in || 0;
-    const can = true, alarm = !!e.wake_alarm;   // any schedule: a light-only alarm's snooze turns its light off for that time
-    const snooze = !alarm ? 0 : Math.max(0, Math.min(60, e.snooze_minutes == null ? SNOOZE : Number(e.snooze_minutes) || 0));
-    return `<section class="step">
-      <div class="steph"><h3>Alarm</h3></div>
-      <label class="field">Repeats<select data-f="once"><option value="0" ${e.once ? "" : "selected"}>On the days above</option><option value="1" ${e.once ? "selected" : ""}>Only once, then off</option></select></label>
-      ${sound ? `<label class="field">The sound comes up over<select data-f="sound_in"><option value="0" ${!now ? "selected" : ""}>At once</option>${SOUND_INS.map((m) => `<option value="${m}" ${now === m ? "selected" : ""}>${fmtMin(m)}</option>`).join("")}</select></label>` : ""}
-      ${can ? `<div class="line"><span>Wake-up alarm</span><button class="sw-t ${alarm ? "on" : ""}" role="switch" aria-checked="${alarm}" aria-label="Wake-up alarm" data-act="e-alarm"><i></i></button></div>` : ""}
-      ${alarm ? `<label class="field">Snooze<select data-f="snooze"><option value="0" ${!snooze ? "selected" : ""}>Off</option>${SNOOZES.concat(snooze && !SNOOZES.includes(snooze) ? [snooze] : []).sort((a, b) => a - b).map((m) => `<option value="${m}" ${snooze === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>` : ""}
-    </section>`;
+  // An item of this app as the Hatch has it, for EDITOR.open.
+  _eFrom(kind, x) {
+    const lib = this._hatchLib(), b = kind === "ring" ? ringSave(x, null, lib) : schedSave(x, null, lib);
+    const { op, step, ...rest } = b, from = { ...step, ...rest, plan: { ...b.plan, extra: b.plan.extra.map((s) => ({ ...s })) } };
+    x.steps.forEach((s, k) => {
+      const at = k ? from.plan.extra[k - 1] : from, mine = {};
+      if (at.uri && s.sound_uri && s.sound) mine.said = [at.uri, s.sound];
+      if (s.music) { mine.music = s.music; if (s.shuffle) mine.shuffle = true; }
+      if (Object.keys(mine).length) at.mine = mine;
+    });
+    return from;
   }
-  // Sunrise and wind-down, for a schedule of one step with a light.
-  _fadeEditor(e) {
-    const s = e.steps[0];
-    if (e.kind !== "sched" || e.steps.length !== 1 || !s.light_on || fxOf(s)) return "";
-    const opts = (now, max) => `<option value="0" ${!now ? "selected" : ""}>At once</option>${FADES.filter((m) => m <= max).map((m) => `<option value="${m}" ${now === m ? "selected" : ""}>${fmtMin(m)}</option>`).join("")}`;
-    return `<section class="step">
-      <div class="steph"><h3>Slow light</h3></div>
-      <label class="field">The light comes up over<select data-f="fade_in">${opts(e.fade_in || 0, s.minutes ? Math.min(60, s.minutes) : 60)}</select></label>
-      ${s.minutes ? `<label class="field">The light goes down over the last<select data-f="fade_out">${opts(Math.min(e.fade_out || 0, s.minutes - (e.fade_in || 0)), s.minutes - (e.fade_in || 0))}</select></label>` : ""}
-      ${e.fade_in ? `<div class="line"><span>Sunrise colors</span><button class="sw-t ${e.sunrise ? "on" : ""}" role="switch" aria-checked="${!!e.sunrise}" aria-label="Sunrise colors" data-act="e-sunrise"><i></i></button></div>` : ""}
-    </section>`;
+  // tie: what the editor is tied to in the lists on the screen ({ index } of a ring item, { id } of a schedule, and
+  // `from`, what it was named when it opened: _conflict finds it again by that).
+  _openEdit(kind, from, tie = {}) {
+    this._edit = Object.assign(EDITOR.open(kind, null, from, { day: Math.max(0, DAYS.findIndex(([d]) => d === this._day)) }), { index: null, id: null }, tie);
   }
-  _stepEditor(s, i, n) {
-    const cur = JSON.stringify(s.rgbw), preset = COLORS.some(([, c]) => JSON.stringify(c) === cur), fx = fxOf(s), own = !fx || OWN_FX.includes(fx);
-    const mins = s.minutes || 0, listed = !mins || DURATIONS.includes(mins), hasSound = s.sound !== "None", can = this._caps().music;
-    return `<section class="step">
-      <div class="steph"><h3>${n > 1 ? `Step ${i + 1}` : "What plays"}</h3><span class="sub">${this._stepText(s)}</span>
-        ${n > 1 ? `<button class="iconbtn" data-act="e-delstep" data-i="${i}" aria-label="Remove step ${i + 1}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>
-      <div class="lbl">Light</div>
-      ${this._colorPicker({ cur, plain: s.light_on && own, lit: s.light_on, fx, rgbw: s.rgbw, i, off: "e-lightoff", color: "e-color", rainbow: "e-rainbow", effect: "e-fx",
-        hue: !own ? "" : `<input class="hue ${s.light_on && !preset ? "sel" : ""}" type="range" min="0" max="359" value="${rgbwToHue(s.rgbw)}" style="--h:hsl(${rgbwToHue(s.rgbw)} 100% 55%)" data-f="hue" data-i="${i}" aria-label="Any color">` })}
-      ${s.light_on ? `<div class="row"><ha-icon icon="mdi:brightness-6"></ha-icon><input type="range" min="1" max="100" value="${esc(s.brightness)}" data-f="brightness" data-i="${i}" data-label="eb${i}" aria-label="Brightness"><span id="eb${i}" class="val">${esc(s.brightness)}%</span></div>` : ""}
-      ${this._caps().clock ? `${this._clockLevel("e-clockauto", !!s.clock, "Clock", i)}
-      ${s.clock ? `<div class="row"><ha-icon icon="mdi:clock-outline"></ha-icon><input type="range" min="1" max="100" value="${esc(s.clock)}" data-f="clock" data-i="${i}" data-label="ec${i}" aria-label="Clock brightness"><span id="ec${i}" class="val">${esc(s.clock)}%</span></div>` : ""}
-` : ""}
-      <div class="lbl">Sound</div>
-      <div class="pickline"><span class="cur"><ha-icon icon="${this._sicon(s)}"></ha-icon>${hasSound ? esc(this._sname(s)) : "No sound"}</span><button class="small" data-act="e-picksound" data-i="${i}">Change</button></div>
-      ${hasSound || s.music ? `<div class="row"><ha-icon icon="mdi:volume-medium"></ha-icon><input type="range" min="1" max="100" value="${esc(s.volume)}" data-f="volume" data-i="${i}" data-label="ev${i}" aria-label="Volume"><span id="ev${i}" class="val">${esc(s.volume)}%</span></div>` : ""}
-      ${can || s.music ? `<div class="lbl">Playlist</div>
-      <div class="pickline"><span class="cur">${s.music ? this._mthumb(s.music, "mth") : `<ha-icon icon="mdi:playlist-music-outline"></ha-icon>`}${s.music ? esc(s.music.name) : "None"}</span>${can ? `<button class="small" data-act="e-pickmusic" data-i="${i}">${s.music ? "Change" : "Choose"}</button>` : ""}</div>
-      ${s.music ? `${can ? `<div class="row shuf"><button class="chip ${s.shuffle ? "sel" : ""}" data-act="e-shuffle" data-i="${i}" aria-pressed="${!!s.shuffle}"><ha-icon icon="mdi:shuffle-variant"></ha-icon>Shuffle</button></div>` : ""}
-      ${!can ? `<p class="hint flat ec">No Music Assistant player for this Hatch</p>` : ""}` : ""}` : ""}
-      <label class="field">How long<select data-f="minutes" data-i="${i}">
-        <option value="0" ${!mins ? "selected" : ""}>Stays on until turned off</option>
-        ${DURATIONS.map((d) => `<option value="${d}" ${mins === d ? "selected" : ""}>${fmtMin(d)}</option>`).join("")}
-        ${listed ? "" : `<option value="${mins}" selected>${fmtMin(mins)}</option>`}<option value="custom">Other…</option></select></label>
-      <button class="ghost" data-act="e-try" data-i="${i}"><ha-icon icon="mdi:play"></ha-icon>Try it on the Hatch</button>
-    </section>`;
+  _ePlace() {
+    const es = this._effectSel(), has = es ? ((this._hass.states[es] || {}).attributes || {}).options || [] : [], can = this._caps().music;
+    return { a: "data-act", i: I, colors: COLORS, css: cssColor, hue: rgbwToHue, fromHue: hueToRgbw, rainbow: RAINBOW[0], fx: FX, effects: FX_MORE.filter((k) => has.includes(FX[k][0])), clock: !!this._caps().clock,
+      sound: (s) => this._sname(this._eCard(s)), plays: (s) => (s.mine && s.mine.music ? s.mine.music.name : ""),
+      ring: this._ring.items.map((it, j) => [j, it.name]), item: (j) => (this._ring.items[j] ? this._eFrom("ring", this._ring.items[j]) : null),
+      // A playlist from Music Assistant, with the step: only Home Assistant can play one.
+      more: (s) => {
+        const m = s.mine && s.mine.music;
+        return can || m ? `<div class="lbl">Playlist</div>
+      <div class="pickline"><span class="cur">${m ? this._mthumb(m, "mth") : `<ha-icon icon="mdi:playlist-music-outline"></ha-icon>`}${m ? esc(m.name) : "None"}</span>${can ? `<button class="small" data-act="e-pickmusic">${m ? "Change" : "Choose"}</button>` : ""}</div>
+      ${m ? `${can ? `<div class="row shuf"><button class="chip ${s.mine.shuffle ? "sel" : ""}" data-act="e-shuffle" aria-pressed="${!!s.mine.shuffle}"><ha-icon icon="mdi:shuffle-variant"></ha-icon>Shuffle</button></div>` : ""}
+      ${!can ? `<p class="hint flat ec">No Music Assistant player for this Hatch</p>` : ""}` : ""}` : "";
+      } };
   }
   /* ----- sound browser (Play tab and the editor's "Choose a sound") ----- */
   // The sounds the lists show. Archived near-duplicates are left out, but _entry() still knows them, so a touch ring
@@ -3611,22 +4274,17 @@ class HatchApp extends HTMLElement {
       const byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: "base" });
       const all = basics.concat(classics.concat((this._library || []).filter((x) => !taken.has(x.key)), streams).sort(byName));
       const keyOf = (id) => (id.startsWith("stock:") ? id : id.startsWith("/") ? `hatch-library://${id}` : base + id);
-      const map = new Map(all.map((x) => [x.key, x])), gone = new Map();
-      for (const [id, keep, why] of ARCHIVE) {
-        const x = map.get(keyOf(id)), k = map.get(keyOf(keep));
-        if (x && k) gone.set(x.key, { name: x.name, why: WHY[why], kept: k.name === x.name ? "" : k.name });
-      }
+      const map = new Map(all.map((x) => [x.key, x]));
+      const { gone, rows } = soundArchive(map, keyOf);
       this._entryMap = map;
-      this._archived = [...gone.values()].sort(byName);
+      this._archived = rows;
       this._entriesCache = all.filter((x) => !gone.has(x.key));
       this._entriesFor = this._library;
     }
     return this._entriesCache;
   }
   _libFilter(pk) {
-    const q = pk.q.trim().toLowerCase(), all = this._entries(), byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: "base" });
-    if (q) return all.filter((x) => `${x.name} ${x.who} ${KINDS[x.kind]}`.toLowerCase().includes(q)).sort(byName);
-    return pk.kind === "star" ? all.filter((x) => this._stars.has(x.key)).sort(byName) : all.filter((x) => x.kind === Number(pk.kind));
+    return filterSounds(this._entries(), pk.kind, pk.q, this._stars);
   }
   _playingKey() {
     const m = this._st("media_player", "speaker"), s = this._st("select", "stock_sound");
@@ -3637,7 +4295,7 @@ class HatchApp extends HTMLElement {
   // The markup of a list of sounds (hundreds of rows), kept until something it shows changes.
   _pickList(pk, mode) {
     this._entries();
-    const key = JSON.stringify([pk.kind, pk.q, this._playingKey(), this._starsRev || 0, this._recUp || 0, this._rec ? this._rec.sec : -1, this._canRecord(), this._canAddRecording(), this._dev, this._site || ""]);
+    const key = JSON.stringify([pk.kind, pk.q, this._playingKey(), this._starsRev || 0, this._recUp || 0, this._rec ? this._rec.sec : -1, this._canRecord(), this._canAddRecording(), this._canManageRecordings(), this._menu, this._dev, this._site || ""]);
     const kept = (this._listCache || (this._listCache = {}))[mode];
     if (kept && kept.key === key && kept.entries === this._entriesCache) return kept.html;
     const html = this._pickListHtml(pk, mode);
@@ -3650,23 +4308,14 @@ class HatchApp extends HTMLElement {
     // added, renamed and deleted.
     const mine = !q && pk.kind === REC_KIND, up = this._recUp, rec = this._rec && this._rec.sec != null ? this._rec : null;
     const head = !mine ? "" : `${rec ? `<div class="uprow"><span>Recording</span><span class="val">${recClock(rec.sec)}</span><button class="small" data-act="recstop">Stop</button></div>` : up ? `<div class="uprow"><span>${esc(up.name)}</span>${up.converting ? `<span>Converting…</span>` : up.pct == null ? `<span class="spin"></span>` : `<progress max="100" value="${up.pct}"></progress><span class="val">${up.pct}%</span>`}<button class="small" data-act="reccancel" ${up.cancel ? "disabled" : ""}>Cancel</button></div>`
-        : this._canAddRecording() ? `<button class="primary addrec" data-act="addrec"><ha-icon icon="mdi:plus"></ha-icon>Add a recording</button>${this._canRecord() ? `<button class="ghost addrec" data-act="rec"><ha-icon icon="mdi:microphone"></ha-icon>Record</button>` : ""}` : ""}
-      ${this._site ? "" : `<a class="ghost addrec" href="http://${esc(this._dev.replace(/_/g, "-"))}.local/" target="_blank" rel="noopener">${this._canAddRecording() ? "The Hatch's page" : "Add on the Hatch's page"}</a>`}`;
+        : this._canAddRecording() ? `<button class="primary addrec" data-act="addrec">${I.plus}Add a recording</button>${this._canRecord() ? `<button class="ghost addrec" data-act="rec">${I.mic}Record</button>` : ""}` : ""}
+      ${this._site || (this._canAddRecording() && this._canManageRecordings()) ? "" : `<a class="ghost addrec" href="http://${esc(this._dev.replace(/_/g, "-"))}.local/" target="_blank" rel="noopener">${this._canAddRecording() ? "The Hatch's page" : "Add on the Hatch's page"}</a>`}`;
     if (!list.length) return `${head}${mine && (up || rec) ? "" : `<p class="hint">${q ? "Nothing matches that search." : "Nothing here yet."}</p>`}`;
     if (mode === "play" && !q && String(pk.kind) === "0")
-      return renderTiles(list, playing, (x) => (hasArt(x.art) ? artImg(x.art, "timg") : ""));
-    const letters = !q && list.length > 40, mixed = q || pk.kind === "star";
-    let out = `${head}<p class="count">${list.length} ${list.length === 1 ? "sound" : "sounds"}</p>`, letter = "";
-    for (const x of list) {
-      if (letters) { const c0 = (x.name[0] || "").normalize("NFD")[0] || "", L = /[a-z]/i.test(c0) ? c0.toUpperCase() : "#"; if (L !== letter) { letter = L; out += `<div class="letter">${L}</div>`; } }
-      const sub = [fmtLen(x.sec), x.who, x.stream ? "streams" : "", mixed ? KINDS[x.kind] : ""].filter(Boolean).join(" · "), star = this._stars.has(x.key), on = playing === x.key;
-      out += `<div class="prow ${on ? "sel" : ""}">
-        <button class="pmain" data-act="pick" data-v="${esc(x.key)}">${hasArt(x.art) ? artImg(x.art, "pth") : x.icon ? `<span class="pth ico"><ha-icon icon="${x.icon}"></ha-icon></span>` : `<span class="pth ico">${mode === "choose" ? I_NOTE : I_PLAY}</span>`}<span class="ptxt"><span class="pt">${esc(x.name)}</span>${sub ? `<span class="ps">${esc(sub)}</span>` : ""}</span></button>
-        ${mode === "choose" ? `<button class="iconbtn" data-act="preview" data-v="${esc(x.key)}" aria-label="Play ${esc(x.name)} on the Hatch">${I_PLAY}</button>` : ""}
-        <button class="iconbtn star ${star ? "on" : ""}" data-act="star" data-v="${esc(x.key)}" aria-label="${star ? "Remove the star from" : "Star"} ${esc(x.name)}" aria-pressed="${star}">${star ? I_STAR : I_STAR_O}</button>
-      </div>`;
-    }
-    return out;
+      return renderTiles(list, playing, (x) => (hasArt(x.art) ? artImg(x.art, "pic in") : ""));
+    return head + soundRows(list, { action: "data-act", choose: mode === "choose", query: q, kind: pk.kind,
+      stars: this._stars, mark: playing, recordingMenu: mode === "play" && this._canManageRecordings(), menu: this._menu,
+      picture: (x) => hasArt(x.art) ? artImg(x.art, "pic in") : "" });
   }
   _browser(pk, mode) {
     const all = this._entries(), q = pk.q.trim();
@@ -3676,7 +4325,7 @@ class HatchApp extends HTMLElement {
     KINDS.forEach((k, i) => { if (all.some((x) => x.kind === i) || (i === REC_KIND && this._recOk === this._dev)) chips.push([String(i), k]); });
     return `
       <input class="search" type="text" data-k="pickq" value="${esc(pk.q)}" placeholder="Search ${all.length} sounds" aria-label="Search sounds">
-      <div class="kinds fit" style="--kf:${this._kf || 13.5}px">${chips.map(([v, l]) => `<button class="chip ${!q && String(pk.kind) === v ? "sel" : ""}" data-act="kind" data-v="${v}" aria-pressed="${!q && String(pk.kind) === v}"${v === String(REC_KIND) ? ` aria-label="${l}" title="${l}"><ha-icon icon="mdi:microphone"></ha-icon>` : `>${l}`}</button>`).join("")}</div>
+      <div class="kinds fit" style="--kf:${this._kf || 13.5}px">${chips.map(([v, l]) => `<button class="chip ${!q && String(pk.kind) === v ? "sel" : ""}" data-act="kind" data-v="${v}" aria-pressed="${!q && String(pk.kind) === v}"${v === String(REC_KIND) ? ` aria-label="${l}" title="${l}">${I.mic}` : `>${l}`}</button>`).join("")}</div>
       ${this._library || this._wantScan === this._dev ? "" : this._scanning ? `<p class="hint flat scan"><span class="spin"></span>Reading this Hatch's sound list…</p>`
         : `<div class="notice"><span>This Hatch has hundreds more sounds on its card. Reading the list takes a few seconds and only needs doing once.</span><button class="primary" data-act="scan">Read the sound list</button></div>`}
       <div id="picklist">${this._pickList(pk, mode)}</div>`;
@@ -3684,7 +4333,7 @@ class HatchApp extends HTMLElement {
   _pickScreen() {
     if (this._pick.music) return this._musicScreen();
     const st = this._edit.steps[this._pick.step];
-    return `<button class="nonebtn ${st.sound === "None" ? "sel" : ""}" data-act="picknone"><ha-icon icon="mdi:volume-off"></ha-icon>No sound</button>
+    return `<button class="nonebtn ${st.uri ? "" : "sel"}" data-act="picknone">${I.mute}No sound</button>
       ${this._browser(this._pick, "choose")}`;
   }
   _play() {
@@ -3700,21 +4349,20 @@ class HatchApp extends HTMLElement {
     const side = ["sound", "light", "ring"].includes(this._lib) ? this._lib : "sound";
     return `${this._nowBar()}
       <div class="seg" role="tablist">${[["sound", "Sound"], ["light", "Light"], ["ring", "Touch ring"]].map(([v, n]) => `<button class="${side === v ? "on" : ""}" role="tab" aria-selected="${side === v}" data-act="lib" data-v="${v}">${n}</button>`).join("")}</div>
-      ${side === "ring" ? this._ringList() : side === "sound" ? `
+      ${side === "ring" ? this._ringList() : side === "sound" ? `${this._volRow()}
         ${this._browser(this._pickPlay, "play")}` : `
         ${(([colors, effects]) => `<h3 class="sec">Color</h3>
-        <section class="lightc"><div class="row vol"><ha-icon icon="mdi:brightness-6"></ha-icon><input type="range" min="1" max="100" value="${bright}" data-k="bright" data-label="lb" aria-label="Brightness"><span id="lb" class="val">${bright}%</span>
-          <button class="small" data-act="lightoff" ${on ? "" : "disabled"}>Off</button></div>
-        ${colors}</section>
+        <section>${colors}
+        <div class="row last">${I.sun}<input type="range" min="1" max="100" value="${bright}" data-k="bright" data-label="lb" aria-label="Brightness"><span id="lb" class="val">${bright}%</span></div></section>
         ${effects ? `<h3 class="sec">Effect</h3>
-        <section class="lightc">${effects}
-        ${fx === "sound" && strengthId ? `<div class="lbl sub">How much the light moves</div><div class="row vol last ends"><span>Less</span><input type="range" min="0" max="100" step="5" value="${strength}" data-k="pulse" aria-label="How much the light moves with the sound"><span>More</span></div>` : ""}</section>` : ""}`)(
-          this._colorPicker({ parts: true, big: true, cur, plain: on && own, fx, rgbw: l.attributes.rgbw_color, color: "color", rainbow: "rainbow", effect: "fx",
-            hue: `<input class="hue" type="range" min="0" max="359" value="${rgbwToHue(l.attributes.rgbw_color)}" style="--h:hsl(${rgbwToHue(l.attributes.rgbw_color)} 100% 55%)" data-k="hue" aria-label="Any color">` }))}
+        <section>${effects}
+        ${fx === "sound" && strengthId ? `<div class="lbl sub">How much the light moves</div><div class="row last ends"><span>Less</span><input type="range" min="0" max="100" step="5" value="${strength}" data-k="pulse" aria-label="How much the light moves with the sound"><span>More</span></div>` : ""}</section>` : ""}`)(
+          this._colorPicker({ parts: true, off: "lightoff", lit: on, cur, plain: on && own, fx, rgbw: l.attributes.rgbw_color, color: "color", rainbow: "rainbow", effect: "fx",
+            hue: own ? `<input class="hue" type="range" min="0" max="359" value="${rgbwToHue(l.attributes.rgbw_color)}" style="--h:hsl(${rgbwToHue(l.attributes.rgbw_color)} 100% 55%)" data-k="hue" aria-label="Any color">` : "" }))}
         ${followId && clock && clock.state === "on" ? `<h3 class="sec">Clock</h3>
         <section>${showId && this._hass.states[showId] ? this._switch("Show the time", showId, this._hass.states[showId].state === "on") : ""}
           ${this._clockLevel("clockauto", !clockAuto, `Brightness${held ? " · Held by what is playing" : ""}`)}
-          ${clockAuto ? "" : `<div class="row vol last"><ha-icon icon="mdi:clock-outline"></ha-icon><input type="range" min="1" max="100" value="${cb}" data-k="clockbright" data-label="lcl" aria-label="Clock brightness"><span id="lcl" class="val">${cb}%</span></div>`}</section>` : ""}`}`;
+          ${clockAuto ? "" : `<div class="row last">${I.clock}<input type="range" min="1" max="100" value="${cb}" data-k="clockbright" data-label="lcl" aria-label="Clock brightness"><span id="lcl" class="val">${cb}%</span></div>`}</section>` : ""}`}`;
   }
   // The colors to pick from, drawn in one place for every screen that offers them. o: big (the Play screen's large
   // dots); cur (the chosen color, as JSON) and plain (a plain color can be the chosen one: the light is on with no
@@ -3729,7 +4377,7 @@ class HatchApp extends HTMLElement {
     const es = o.effect && this._effectSel(), has = es ? ((this._hass.states[es] || {}).attributes || {}).options || [] : [];
     const chip = (act, k, on) => `<button class="fxt ${on ? "sel" : ""}" data-act="${act}"${at}${k === "rainbow" ? "" : val(k)} aria-pressed="${on}"><i style="${fxCss(k, o.rgbw, true)}"></i><span>${FX[k][0]}</span></button>`;
     const effects = `${o.rainbow ? chip(o.rainbow, "rainbow", o.fx === "rainbow") : ""}${es ? FX_MORE.filter((k) => has.includes(FX[k][0])).map((k) => chip(o.effect, k, o.fx === k)).join("") : ""}`;
-    const colors = `<div class="${o.big ? "colors" : "swatches"}">${o.off ? `<button class="sw off ${o.lit ? "" : "sel"}" data-act="${o.off}"${at} aria-label="Light off" title="Off"><ha-icon icon="mdi:lightbulb-off-outline"></ha-icon></button>` : ""}${
+    const colors = `<div class="${o.big ? "colors" : "swatches"}">${o.off ? `<button class="sw off ${o.lit ? "" : "sel"}" data-act="${o.off}"${at} aria-label="Light off" title="Off">${I.bulboff}</button>` : ""}${
       COLORS.map(([name, c]) => dot(o.color, JSON.stringify(c), name, !!o.plain && JSON.stringify(c) === o.cur, `--c:${cssColor(c)}`)).join("")}</div>${o.hue || ""}`;
     // In two parts for a screen that gives each a card of its own; otherwise one after the other, under a label each.
     if (o.parts) return [colors, effects ? `<div class="fxs">${effects}</div>` : ""];
@@ -3740,8 +4388,8 @@ class HatchApp extends HTMLElement {
     const at = i == null ? "" : ` data-i="${i}"`;
     return `<div class="lbl sub">${label}</div><div class="seg mini" role="group" aria-label="Clock brightness"><button class="${own ? "" : "on"}" data-act="${act}" data-v="1"${at} aria-pressed="${!own}">Same as the light</button><button class="${own ? "on" : ""}" data-act="${act}" data-v="0"${at} aria-pressed="${!!own}">Its own</button></div>`;
   }
-  _switch(label, entity, on) {
-    return `<div class="line"><span>${label}</span><button class="sw-t ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${label}" data-act="toggle" data-v="${esc(entity)}"><i></i></button></div>`;
+  _switch(label, entity, on, o = {}) {
+    return `<div class="line"><span class="two">${label}${o.small ? `<small>${o.small}</small>` : ""}</span><button class="sw-t ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="${o.aria || label}" data-act="${o.act || "toggle"}" data-v="${esc(entity)}"><i></i></button></div>`;
   }
   _more(names) {
     const g = (d, s) => (this._st(d, s) || {}).state, d = this._info();
@@ -3753,58 +4401,59 @@ class HatchApp extends HTMLElement {
     this._entries(); const arch = this._archived || [];
     const capId = this._devEntity("number", "loudest_volume"), cap = capId ? Math.round(Number(this._hass.states[capId].state) || 100) : 100;
     const shakeId = this._devEntity("select", "shake"), shake = shakeId ? this._hass.states[shakeId] : null;
+    // Whether the wake-up alarms are on, where the Hatch tells it (its answer to "controls", asked for here as the
+    // Buttons screens ask for it).
+    if (!names && this._ring) this._ctlDue();
+    const ctl = this._ctlNow(), alarms = ctl && ctl.local_controls && ctl.local_controls.alarms_enabled != null ? !!ctl.local_controls.alarms_enabled : null;
+    // The firmware line, worded as the Hatch's own page words it.
+    const fwLine = (u) => { const a = u.attributes || {}, cur = a.installed_version || "", last = a.latest_version || "";
+      return `${cur}${a.in_progress ? " · installing" : u.state === "on" ? ` · ${last} is ready` : last && cur && last !== cur ? ` · ${last} is older` : " · up to date"}`; };
     const why = g("sensor", "restart_reason"), free = Number(g("sensor", "memory_free"));
     const others = this._devices().filter((x) => x.p !== this._dev && (x.site || null) === (this._site || null) && this._caps(x.p).items);   // see _copyFrom
     const fwId = this._devEntity("update", "firmware"), fw = fwId && this._hass.states[fwId] && this._hass.states[fwId].state !== "unavailable" ? this._hass.states[fwId] : null;
     const up24 = this._devEntity("switch", "24_hour_clock"), st24 = up24 && this._hass.states[up24] && this._hass.states[up24].state !== "unavailable" ? this._hass.states[up24] : null;
-    const upTxt = up > 0 ? (up > 86400 ? `${Math.floor(up / 86400)} d ${Math.floor((up % 86400) / 3600)} h` : `${Math.floor(up / 3600)} h ${Math.floor((up % 3600) / 60)} min`) : "n/a";
+    const upTxt = up > 0 ? `${up >= 86400 ? `${Math.floor(up / 86400)} d ` : ""}${Math.floor((up % 86400) / 3600)} h ${Math.floor((up % 3600) / 60)} min` : "n/a";
+    // What the Hatch reports as wrong, in the page's words, and how often it has started.
+    const flag = (k) => { const e = this._devEntity("binary_sensor", k); return !!e && (this._hass.states[e] || {}).state === "on"; };
+    const bad = [flag("card_problem") && "The card with the sounds isn't working: sounds from it won't play.", flag("amplifier_problem") && "The speaker's amplifier didn't switch on: sound may be silent.",
+      flag("sound_task_stuck") && "The sound player is stuck: new sounds are refused until a restart."].filter(Boolean);
+    const starts = (() => { const e = this._devEntity("sensor", "start_count"); return e ? Math.round(Number((this._hass.states[e] || {}).state)) || 0 : 0; })();
     // Each group: its name, its picture, what it is set to now, and what its own screen holds.
     const groups = [
       ["clock", "Clock", "mdi:clock-outline", [st24 ? (st24.state === "on" ? "24-hour" : "12-hour") : "", clock.state === "on" ? "On" : "Off"].filter(Boolean).join(" · "), () => `      <section>
-        ${this._switch("Display on", this._id("light", "clock_display"), clock.state === "on")}
-        ${followId ? this._switch("As bright as the night light", followId, follow) : ""}
-        ${follow ? ``
-          : `<div class="row"><ha-icon icon="mdi:brightness-4"></ha-icon><input type="range" min="1" max="100" value="${cb}" data-k="clockbright" data-label="lc" aria-label="Clock brightness"><span id="lc" class="val">${cb}%</span></div>`}
-        ${this._switch("Show the time", this._id("switch", "show_clock"), showClock)}
-        ${(() => { const e = this._devEntity("switch", "24_hour_clock"), st = e && this._hass.states[e]; return st && st.state !== "unavailable" ? this._switch("24-hour", e, st.state === "on") : ""; })()}
+        ${this._switch("Show the time", this._id("switch", "show_clock"), showClock, { aria: "Show the clock" })}
         ${showClock ? "" : `<label class="field">Text instead of the time<input type="text" maxlength="128" data-k="text" value="${esc(txt === "unknown" ? "" : txt)}" placeholder="e.g. SLEEP"></label>`}
+        ${st24 ? this._switch("24-hour", up24, st24.state === "on", { aria: "24-hour time" }) : ""}
+        ${this._switch("Display on", this._id("light", "clock_display"), clock.state === "on")}
         <div class="line"><input id="msg" type="text" maxlength="64" placeholder="Scroll a message once" aria-label="Message to scroll once"><button class="small" data-act="sendtext">Send</button></div>
+        ${ctl && ctl.local_controls.clock ? `<div class="line"><span class="two">When it shows<small>${BUTTONS.CLOCK[ctl.local_controls.clock.mode] || ""}</small></span><button class="small" data-act="set" data-v="clockrule">Change</button></div>` : ""}
+        ${ctl ? zoneFields(ctl.time, st24 ? st24.state === "on" : ctl.local_controls.clock_24h, true, "data-act") : ""}
       </section>`],
-      ["lock", "Child Lock", "mdi:lock-outline", this._is("switch", "toddler_lock") ? "On" : "Off", () => `      <section>
-        ${this._switch("Child Lock", this._id("switch", "toddler_lock"), this._is("switch", "toddler_lock"))}
-      </section>`],
-      ["sound", "Sound and buttons", "mdi:volume-high", capId ? `Loudest ${cap}%` : this._library ? `${this._library.length} sounds` : "", () => `      <section>
+      // The lock as the Hatch says it (its own rule can hold it), else as Home Assistant's switch has it.
+      ["lock", BUTTONS.TITLES.lock[0], "mdi:lock-outline", this._locked() ? "Locked" : "Unlocked", () => this._bScreen("lock")],
+      // The screens under Buttons (the sixth part names the group they go back to; they are not in the list). All
+      // four are the Hatch's own page's (PAGE-PART buttons.js).
+      ...["clockrule", "program", "lockrule", "night"].map((k) => [k, BUTTONS.TITLES[k][0], "", "", () => this._bScreen(k), BUTTONS.TITLES[k][1]]),
+      ["sound", "Sound", "mdi:volume-high", capId ? `Loudest ${cap}%${alarms === false ? " · alarms paused" : ""}` : this._library ? `${this._library.length} sounds` : "", () => `      <section>
         ${capId ? `<div class="lbl">Loudest volume</div>
-        <div class="row"><ha-icon icon="mdi:volume-high"></ha-icon><input type="range" min="10" max="100" step="5" value="${cap}" data-k="volcap" data-label="lcap" aria-label="Loudest volume"><span id="lcap" class="val">${cap}%</span></div>
+        <div class="row">${I.vol}<input type="range" min="10" max="100" step="5" value="${cap}" data-k="volcap" data-label="lcap" aria-label="Loudest volume"><span id="lcap" class="val">${cap}%</span></div>
         ` : ""}
-        ${this._switch("Loop sounds", this._id("switch", "loop_sound"), this._is("switch", "loop_sound"))}
-        ${(() => { const e = this._devEntity("switch", "spoken_messages"), st = e && this._hass.states[e]; return st && st.state !== "unavailable" ? this._switch("Spoken messages", e, st.state === "on") : ""; })()}
-        <div class="line"><span>${this._library ? `${this._library.length} sounds on this Hatch's card` : "Not read from this Hatch yet"}</span><button class="small" data-act="scan">${this._library ? "Read again" : "Read list"}</button></div>
-        ${arch.length ? `<div class="line"><span class="two">Archive<small>${arch.length} near-duplicate${arch.length === 1 ? "" : "s"} kept out of the lists</small></span><button class="small" data-act="archui" aria-expanded="${!!this._showArch}">${this._showArch ? "Hide" : "Show"}</button></div>
-        ${this._showArch ? `<ul class="arch">${arch.map((x) => `<li><b>${esc(x.name)}</b><small>${esc(x.why)}${x.kept ? ` · kept: ${esc(x.kept)}` : ""}</small></li>`).join("")}</ul>
-        ` : ""}` : ""}
+        ${alarms == null ? "" : this._switch("Wake-up alarms", "", alarms, { small: alarms ? "On" : "Paused", act: "alarms" })}
+        ${(() => { const e = this._devEntity("switch", "spoken_messages"), st = e && this._hass.states[e]; return st && st.state !== "unavailable" ? this._switch("Spoken messages", e, st.state === "on", { small: st.state === "on" ? "On" : "Off" }) : ""; })()}
+        <div class="line"><span class="two">Sounds on the card<small>${this._library ? `${this._library.length} read` : "Not read yet"}</small></span><button class="small" data-act="scan">${this._scanning ? "Reading…" : "Refresh"}</button></div>
         ${this._caps().stock ? this._stockLines() : ""}
+        ${this._switch("Loop sounds", this._id("switch", "loop_sound"), this._is("switch", "loop_sound"))}
+        ${archiveLine(arch, this._showArch, "data-act", esc)}
         ${shakeId ? `<label class="field">Shaking the Hatch<select data-k="shake">${(shake.attributes.options || []).map((o) => `<option value="${esc(o)}" ${o === shake.state ? "selected" : ""}>${esc(o === "Off" ? "Does nothing" : o)}</option>`).join("")}</select></label>
         ` : ""}
       </section>`],
-      this._caps().nightLight ? ["night", "Night-light button", "mdi:lightbulb-night-outline", (() => { const sv = this._caps().nightSet && this._nightSaved(); return sv ? `${sv.b}%` : ""; })(), () => `      <section>
-        ${this._caps().nightSet ? (() => {
-          const saved = this._nightSaved(), nb = this._nb || saved || { rgbw: [0, 0, 0, 255], b: 50 }, cur = JSON.stringify(nb.rgbw);
-          const same = saved && JSON.stringify(saved.rgbw) === cur && saved.b === nb.b, preset = COLORS.some(([, c]) => JSON.stringify(c) === cur);
-          return `${this._colorPicker({ cur, plain: true, color: "nb-color" })}
-        <input class="hue ${preset ? "" : "sel"}" type="range" min="0" max="359" value="${rgbwToHue(nb.rgbw)}" style="--h:hsl(${rgbwToHue(nb.rgbw)} 100% 55%)" data-k="nb-hue" aria-label="Any color">
-        <div class="row"><ha-icon icon="mdi:brightness-6"></ha-icon><input type="range" min="1" max="100" step="1" value="${nb.b}" data-k="nb-bright" data-label="lnb" aria-label="Brightness"><span id="lnb" class="val">${nb.b}%</span></div>
-        <button class="primary" data-act="nightsave" ${same ? "disabled" : ""}>${same ? "Saved" : "Save"}</button>`;
-        })() : ""}
-        <button class="ghost" style="margin-top:10px" data-act="nightcap"><ha-icon icon="mdi:lightbulb-night"></ha-icon>Use the light as it is now</button>
-      </section>`] : null,
-      fw ? ["updates", "Updates", "mdi:tray-arrow-down", `${fw.attributes.installed_version || ""}${fw.attributes.in_progress ? " · Installing" : fw.state === "on" ? ` · ${fw.attributes.latest_version || ""} ready` : " · Up to date"}`, () => {
+      fw ? ["updates", "Updates", "mdi:tray-arrow-down", fwLine(fw), () => {
         const up = fwId, au = this._devEntity("switch", "automatic_updates"), ea = this._devEntity("switch", "early_updates"), tr = this._devEntity("sensor", "firmware_trial"), u = fw;
         const a = u.attributes || {}, busy = a.in_progress;
         return `      <section>
-        <div class="line"><span class="two">${esc(a.installed_version || "")}<small>${busy ? "Installing" : u.state === "on" ? `${esc(a.latest_version || "")} ready` : "Up to date"}${tr && this._hass.states[tr] && !/^(proven|unknown|unavailable)$/.test(this._hass.states[tr].state) ? ` · ${esc(this._hass.states[tr].state)}` : ""}</small></span>${u.state === "on" && !busy ? `<button class="small" data-act="fwupdate">Update</button>` : ""}</div>
-        ${au && this._hass.states[au] ? this._switch("Update automatically at 2 AM", au, this._hass.states[au].state === "on") : ""}
-        ${ea && this._hass.states[ea] ? this._switch("Get new builds first", ea, this._hass.states[ea].state === "on") : ""}
+        <div class="line"><span class="two">Firmware<small>${esc(fwLine(u))}${tr && this._hass.states[tr] && !/^(proven|unknown|unavailable)$/.test(this._hass.states[tr].state) ? `<br>${esc(this._hass.states[tr].state)}` : ""}</small></span>${busy ? `<span class="val">${a.update_percentage != null ? Math.round(a.update_percentage) + "%" : "…"}</span>` : u.state === "on" ? `<button class="small on" data-act="fwupdate">Update</button>` : /is older$/.test(fwLine(u)) && this._caps().items ? `<button class="small" data-act="fwolder">Install this older version</button>` : `<button class="small" data-act="fwcheck">Check</button>`}</div>
+        ${au && this._hass.states[au] ? this._switch("Update automatically", au, this._hass.states[au].state === "on", { small: "2 AM" }) : ""}
+        ${ea && this._hass.states[ea] ? this._switch("New versions early", ea, this._hass.states[ea].state === "on") : ""}
         ${(() => { const ad = this._devEntity("text", "update_address"), st = ad && this._hass.states[ad]; return st && st.state !== "unavailable" ? `<label class="field">Update address<input type="url" maxlength="200" data-k="fwaddress" value="${esc(st.state === "unknown" ? "" : st.state)}" placeholder="Built in" autocomplete="off" autocapitalize="off" spellcheck="false"></label>` : ""; })()}
       </section>`; }] : null,
       others.length ? ["copy", "Copy from another Hatch", "mdi:content-copy", "", () => `      <section>
@@ -3812,37 +4461,39 @@ class HatchApp extends HTMLElement {
         <button class="ghost" data-act="copyfrom" ${this._copySrc ? "" : "disabled"}><ha-icon icon="mdi:content-copy"></ha-icon>Copy to this Hatch…</button>
         <p class="hint">This Hatch's touch ring and schedules are replaced.</p>
       </section>`] : null,
-      ["about", "About", "mdi:information-outline", (() => { const pw = this._power(d.p); return pw ? pw.text : "Plugged in"; })(), () => `      <section>
-        <dl>${(() => { const pw = this._power(d.p); return pw ? `<dt>Power</dt><dd>${esc(pw.text)}</dd>${(() => {
+      ["about", "About", "mdi:information-outline", bad.length ? `${bad.length} ${bad.length === 1 ? "problem" : "problems"}` : (() => { const pw = this._power(d.p); return pw ? pw.text : "Plugged in"; })(), () => `      <section>
+        ${bad.length ? bad.map((b) => `<div class="warn bad">${esc(b)}</div>`).join("") : '<p class="hint flat">No problems reported.</p>'}
+        <dl class="kv">${why && why !== "unknown" && why !== "unavailable" ? `<dt>Last start</dt><dd>${esc(why)}</dd>` : ""}${starts > 0 ? `<dt>Times started</dt><dd>${starts}</dd>` : ""}</dl>
+        <dl class="kv">${(() => { const pw = this._power(d.p); return pw ? `<dt>Power</dt><dd>${esc(pw.text)}</dd>${(() => {
             const ch = this._devEntity("binary_sensor", "charger_reports_charging"), cs = ch && this._hass.states[ch];
             if (!cs || cs.state === "unavailable" || pw.kind === "battery" || pw.n >= 100) return "";
             const text = cs.state !== "on" ? "Not charging" : fullMin(pw.n) > 0 ? `Full in about ${fmtAbout(fullMin(pw.n))}` : "";
             return text ? `
-          <dt>Charging</dt><dd>${text}</dd>` : ""; })()}
-          <dt>Power fault</dt><dd>${g("binary_sensor", "power_owner_fault") === "on" ? "FAULT" : "None"}</dd>` : `<dt>Power</dt><dd>Plugged in</dd>`; })()}
+          <dt>Charging</dt><dd>${text}</dd>` : ""; })()}` : `<dt>Power</dt><dd>Plugged in</dd>`; })()}
+          <dt>Running for</dt><dd>${upTxt}</dd>
+          <dt>Firmware</dt><dd>${esc(d.sw || "ESPHome")}</dd>
+          ${this._power(d.p) ? `<dt>Power fault</dt><dd>${g("binary_sensor", "power_owner_fault") === "on" ? "FAULT" : "None"}</dd>` : ""}
           <dt>Wi-Fi signal</dt><dd>${Math.round(Number(g("sensor", "wi_fi_signal"))) || "n/a"} dBm</dd>
           ${(() => { const id = this._devEntity("sensor", "ip_address"), ip = id ? String(this._hass.states[id].state) : "";
             return /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? `<dt>Address</dt><dd><a href="http://${ip}/" target="_blank" rel="noopener">${ip}</a></dd>` : ""; })()}
-          <dt>Running for</dt><dd>${upTxt}</dd>
-          ${why && why !== "unknown" && why !== "unavailable" ? `<dt>Last start</dt><dd>${esc(why)}</dd>` : ""}
-          ${free > 0 ? `<dt>Memory free</dt><dd>${Math.round(free / 1024)} kB</dd>` : ""}
-          <dt>Firmware</dt><dd>${esc(d.sw ? `ESPHome ${String(d.sw).split(" ")[0]}` : "ESPHome")}</dd></dl>
-        
+          ${free > 0 ? `<dt>Memory free</dt><dd>${Math.round(free / 1024)} kB</dd>` : ""}</dl>
+
         ${(() => { const tm = this._devEntity("switch", "travel_mode"), st = tm && this._hass.states[tm]; return st && st.state !== "unavailable" && this._power(this._dev) ? this._switch("Travel mode", tm, st.state === "on") : ""; })()}
         <button class="ghost" data-act="reload"><ha-icon icon="mdi:refresh"></ha-icon>Reload from Home Assistant</button>
-        <button class="ghost" data-act="restart"><ha-icon icon="mdi:restart"></ha-icon>Restart the Hatch</button>
         ${chrome.active(this) && this._hass.user && this._hass.user.is_admin ? `<button class="ghost" data-act="ha-edit"><ha-icon icon="mdi:pencil"></ha-icon>Edit this dashboard</button>` : ""}
       </section>`],
-      ["recent", "Recent", "mdi:format-list-bulleted", "", () => `<section class="log">${this._recentLog()}</section>`],
+      ["recent", "Recent", "mdi:format-list-bulleted", "", () => this._recentScreen()],
     ].filter(Boolean);
-    if (names) return groups.map(([k, n]) => [k, n]);
+    if (names) return groups.map(([k, n, , , , under]) => [k, n, under || ""]);
     const open = groups.find(([k]) => k === this._set);
-    if (open) return `${this._nowBar()}
-      ${open[4]()}`;
-    return `${this._nowBar()}
-      <div class="title"><h2>Settings</h2></div>
-      <section class="navs"><button class="navrow name" data-act="rename" title="Rename"><span class="ni"><ha-icon icon="mdi:pencil-outline"></ha-icon></span><span>Name</span><span class="field">${esc(d.name)}</span></button>
-        ${groups.map(([k, n, icon, now]) => `<button class="navrow" data-act="set" data-v="${k}"><span class="ni"><ha-icon icon="${icon}"></ha-icon></span><span class="two">${n}${now ? `<small>${esc(now)}</small>` : ""}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`).join("")}</section>
+    if (open) return `${open[4]()}`;
+    const navRow = ([k, n, icon, now]) => `<button class="navrow" data-act="set" data-v="${k}"><span class="ni">${SET_ICON[k] || `<ha-icon icon="${icon}"></ha-icon>`}</span><span class="two">${n}${now ? `<small>${esc(now)}</small>` : ""}</span>${I.go}</button>`;
+    const copy = groups.find(([k]) => k === "copy");
+    return `<div class="title"><h2>Settings</h2></div>
+      <section class="navs"><button class="navrow name" data-act="rename" title="Rename"><span class="ni">${I.pencil}</span><span>Name</span><span class="field">${esc(d.name)}</span></button>
+        ${groups.filter((g) => !g[5] && g !== copy).map(navRow).join("")}</section>
+      <section><div class="line"><span class="two">Restart the Hatch</span><button class="small" data-act="restart">Restart</button></div></section>
+      ${copy ? `<section class="navs">${navRow(copy)}</section>` : ""}
       <p class="hint">Hatch app ${VERSION}.</p>`;
   }
   // The group of Settings that is open, if this Hatch has it: its key and its name.
@@ -4022,183 +4673,237 @@ HatchApp.prototype._legacyMoveNow = async function (p, autos) {
 /* ===== LEGACY-MOVE-END ============================================================================================ */
 
 const STYLE = `
-:host{display:block;--bg:#0a1429;--card:#13264a;--raise:#1c3566;--line:#284680;--ink:#f4f1ea;--mute:#a7b4d2;--accent:#e9cfb0;--accent-ink:#12203c;--bad:#ff9a8f;--ok:#7fd69a;color:var(--ink);font-family:${FONT};font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased}
+:host{display:block;--bg:#0a1429;--card:#13264a;--raise:#1c3566;--line:#284680;--hair:#1d3157;--ink:#f4f1ea;--mute:#a7b4d2;--accent:#e9cfb0;--accent-ink:#12203c;--bad:#ff9a8f;--ok:#7fd69a;color:var(--ink);font-family:${FONT};font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.app{height:var(--app-h,calc(100vh - var(--header-height,56px) - var(--safe-area-inset-top,0px) - var(--safe-area-inset-bottom,0px)));padding-top:var(--app-top,0px);background:radial-gradient(120% 55% at 50% -8%,#182f5e 0%,var(--bg) 62%),var(--bg);display:flex;justify-content:center}
+.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select{-webkit-user-select:text;user-select:text}
+button:disabled{opacity:.4;cursor:default}
+${BAR_CSS}${PAGE_CSS}
+/* The look of every screen of a Hatch is the Hatch's own page's style sheet, word for word: the same rule draws the
+   same thing in both. What only this app has stands after it. */
+/* PAGE-PART-BEGIN page.css: the Hatch's own page's file, word for word (firmware repository, esphome/components/hatch_web/page/). Not edited here: tools/page_parts.mjs puts it in. */
+:root{--bg:#0a1429;--card:#13264a;--raise:#1c3566;--line:#284680;--hair:#1d3157;--ink:#f4f1ea;--mute:#a7b4d2;--accent:#e9cfb0;--accent-ink:#12203c;--bad:#ff9a8f;--ok:#7fd69a}
 *{box-sizing:border-box}
-.app{height:var(--app-h,calc(100vh - var(--header-height,56px) - var(--safe-area-inset-top,0px) - var(--safe-area-inset-bottom,0px)));padding-top:var(--app-top,0px);background:var(--bg);display:flex;justify-content:center}
-.col{position:relative;width:100%;max-width:600px;height:100%;display:flex;flex-direction:column}
-@media (min-width:1100px){.col{max-width:720px}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+#app{height:100%;display:flex;justify-content:center}
+.col{width:100%;max-width:600px;height:100%;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:env(safe-area-inset-top,0) 8px 0 6px}
+.top h1{flex:1;margin:0;font-size:20px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(160deg,#3a4f8f,#1b2b57);display:grid;place-items:center;color:#c8b6ff;flex:none}
+.top .nav{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--accent);flex:none}
+.pwr{display:inline-flex;align-items:center;gap:2px;margin-right:10px;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;flex:none}.pwr .bat{width:35px;height:17px;overflow:visible}.bat *{stroke:none}.bat .bo{fill:rgba(255,255,255,.3)}.bat .bn{fill:rgba(255,255,255,.4)}.bat .lv{fill:#f4f1ea}.pwr.chg .lv{fill:var(--ok)}.pwr.low .lv{fill:var(--bad)}.bat text{fill:#0a1429;font:700 9.5px system-ui,-apple-system,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}.bat text.s{font-size:8.5px}.bat .bz{fill:#0a1429}.pwr.low{color:var(--bad)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:8px;flex:none}.dot.bad{background:var(--bad)}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 28px}
 h2{margin:0;font-size:22px;font-weight:650}
 h3{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650}
 h3.sec{margin:18px 2px 8px}
-.scroll{padding:8px 16px 28px}
-.title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 12px;min-height:44px}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select{-webkit-user-select:text;user-select:text}
-button:disabled{opacity:.4;cursor:default}
-${BAR_CSS}${PAGE_CSS}${TABS_CSS}${TOAST_CSS}
-/* The tab bar is glass over the page: it floats, and the page scrolls on under it. An editor's
-   Cancel/Save footer stays a row of its own. */
-:host{--tabsbg:#0d1a36;--tabsline:#1d3157;--tabs-h:calc(62px + var(--app-bottom,0px))}
-.col>.bottom:has(.tabs){position:absolute;left:0;right:0;bottom:0;z-index:3}
-.col:has(.bottom .tabs) .scroll{padding-bottom:calc(30px + var(--tabs-h))}
-.tabs{background:color-mix(in srgb,var(--tabsbg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.12),0 -8px 28px rgba(4,9,22,.35)}
-@media (min-width:1000px){.tabs{max-width:560px;width:100%;margin:0 auto 12px;border:1px solid var(--tabsline);border-radius:22px;padding-bottom:6px}}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-svg{width:22px;height:22px;fill:currentColor;flex:none}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
-.pwr{display:inline-flex;align-items:center;gap:5px;margin-right:10px;color:var(--mute);flex:none;--mdc-icon-size:20px}
-.pwr .bat{width:35px;height:17px;flex:none;overflow:visible}.bat *{stroke:none}.bat .bo{fill:rgba(255,255,255,.3)}.bat .bn{fill:rgba(255,255,255,.4)}.bat .lv{fill:#f4f1ea}.pwr.chg .lv{fill:var(--ok)}.pwr.pwlow .lv{fill:var(--bad)}.bat text.s{font-size:8.5px}.bat .bz{fill:#0a1429}.bat text{fill:#0a1429;font:700 9.5px system-ui,-apple-system,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
-.pwr small{font-size:12px;font-variant-numeric:tabular-nums}
-.pwlow{color:var(--bad)}
-.pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--bad);color:var(--bad);flex:none}.pill.away{border-color:var(--mute);color:var(--mute)}
-footer{flex:none;position:relative;z-index:2;background:var(--tabsbg);border-top:1px solid var(--tabsline);display:flex;gap:8px;padding:10px 10px calc(10px + var(--app-bottom,0px))}footer .primary{flex:1}footer .ghost{min-height:48px}
-.warn,.notice{background:#3a1d22;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;display:flex;flex-direction:column;gap:12px}
-.warn.sync,.notice{background:#2a2a1c}
-section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
-.round{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--accent-ink);display:grid;place-items:center;flex:none}
-.primary{width:100%;background:var(--ink);color:var(--accent-ink);font-weight:650;border-radius:99px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
-.ghost{border:1px solid var(--line);border-radius:99px;padding:0 16px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;--mdc-icon-size:18px}
-.ghost.wide{width:100%;margin-bottom:12px;min-height:48px}
-.small{background:var(--raise);border-radius:99px;padding:0 14px;flex:none;min-height:40px;font-size:14px}
-.iconbtn{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);flex:none;border-radius:50%;--mdc-icon-size:22px}
-.iconbtn.on,.star.on{color:var(--accent)}
-.spk{margin:-6px -6px -6px -12px}.spk.on{color:var(--bad)}
-input.dim{opacity:.4}
-.pp{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--accent-ink);display:grid;place-items:center;flex:none}.pp svg{width:26px;height:26px}
-.pp:disabled{background:var(--raise);color:var(--mute);opacity:.6}
-.two{display:flex;flex-direction:column;min-width:0}.two small{color:var(--mute);font-size:13px}
-.log .frow{display:flex;align-items:center;gap:13px;min-height:50px;--mdc-icon-size:21px}.log .frow+.frow{border-top:1px solid var(--line)}
-.log .frow>ha-icon{color:var(--mute);flex:none}.log .frow span{flex:1;min-width:0;display:flex;flex-direction:column}
-.log .frow b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log .frow small{font-size:13px;color:var(--mute)}
-.log .frow time{flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.log button.ghost{margin-top:8px}
-.arch{list-style:none;margin:6px 0 10px;padding:0;max-height:300px;overflow-y:auto;border-top:1px solid var(--line)}
-.arch li{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid #182b50}.arch li small{color:var(--mute);font-size:13px}
-.hint.flat{margin:0}.hint.ec{margin:0 0 14px}
-.sech{display:flex;justify-content:space-between;align-items:center;margin:18px 14px 8px 2px}.sech h3.sec{margin:0}
-.pulse{margin-top:14px}
-.now{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 10px 8px 12px;margin-bottom:8px;min-height:60px}
-.now .dn b,.now .dn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prog{flex:1 0 100%;display:flex;align-items:center;gap:10px;padding:0 4px 2px;margin-top:-4px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.prog .pos{min-width:2.4em}.prog input{flex:1;height:28px}
-.prog input[type=range]{height:28px}.prog input[type=range]::-webkit-slider-runnable-track{height:4px}.prog input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px;border:0;border-radius:50%;background:#fff}
-.prog input[type=range]::-moz-range-track,.prog input[type=range]::-moz-range-progress{height:4px}.prog input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
-.row.ends span{font-size:13px;color:var(--mute);flex:none}
-.pbar{flex:1;height:4px;border-radius:99px;background:var(--raise);overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width 1s linear}
-.now.off .dn b{color:var(--mute);font-weight:600}.now.off .lamp{opacity:.5}
-.now .row.vol{flex:1 0 100%;margin:0 0 2px;gap:8px}.now .row.vol .val{width:38px}
-button.now{width:100%}button.now.idle:active{background:var(--card)}
-.nowtap{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;border-radius:12px;margin:-4px 0 -4px -6px;padding:4px 0 4px 6px;transition:background .15s}
-.nowtap:active{background:var(--raise)}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}svg.f{fill:currentColor;stroke:none}
+.title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 12px;min-height:44px}
+.round{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#12203c;display:grid;place-items:center;flex:none}
+.primary{width:100%;background:var(--ink);color:#12203c;font-weight:650;border-radius:99px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.ghost{border:1px solid var(--line);border-radius:99px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px}.ghost.wide{width:100%;margin:4px 0 12px}
+.ghost svg,.small svg,.menu svg{width:18px;height:18px}
+.small{background:var(--raise);border-radius:99px;padding:0 14px;flex:none;min-height:40px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.small.on{background:var(--accent);color:var(--accent-ink)}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);flex:none;border-radius:50%}.iconbtn.on{color:var(--accent)}
+.danger{color:var(--bad)}
+.warn{background:#2a2a1c;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;display:flex;flex-direction:column;gap:10px}.warn.bad{background:#3a1d22}
+.nowp{background:var(--card);border-radius:16px;padding:10px 10px 6px;margin-bottom:8px}.nowp .prog{margin:0}
+.nowp.track{display:flex;align-items:center;gap:10px;padding:10px 12px}.nowp.track svg{flex:none;width:20px;height:20px;color:var(--mute)}.nowp.track span{min-width:0;display:flex;flex-direction:column;gap:2px}.nowp.track b{font-size:15px;overflow-wrap:anywhere}.nowp.track small{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.lamp{width:34px;height:34px;border-radius:50%;background:var(--raise);flex:none}.lamp.lit{background:var(--c);box-shadow:0 0 16px 1px var(--c)}
+.dn{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}.dn b{font-weight:650}.dn b,.dn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dn small,.txt small{font-size:13px;color:var(--mute)}
+.prog{flex:1 0 100%;display:flex;align-items:center;gap:10px;padding:0 4px 2px;margin-top:-4px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}.prog input{flex:1;height:28px}.prog .pos{min-width:2.4em}
+.pbar{flex:1;height:4px;border-radius:99px;background:var(--raise);overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent)}
 .timer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 2px 10px;font-size:14px;color:var(--mute)}
-.timer.pick{flex-wrap:nowrap;gap:6px}.timer.pick span{flex:none}.timer.pick .chip{flex:1;min-width:0;padding:0;justify-content:center;font-variant-numeric:tabular-nums}
-.lamp{width:34px;height:34px;border-radius:50%;background:var(--raise);flex:none}
-.lamp.lit{background:var(--c);box-shadow:0 0 16px 1px var(--c)}
-.dn{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left}.dn b{font-weight:650;overflow-wrap:anywhere}.dn small,.txt small{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.devcard{width:100%;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;min-height:76px;color:var(--ink)}
-.devcard .lamp{width:44px;height:44px}.devcard b{font-size:18px}
-.newhead{margin:18px 4px 8px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.7}.newcard .lamp{opacity:.35}.newcard .addbtn{width:auto;flex:none;min-height:40px}
+.chip{background:var(--card);border-radius:99px;padding:0 14px;font-size:14px;flex:none;min-height:40px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.chip.sel{background:var(--accent);color:var(--accent-ink);font-weight:650}
 .card{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:var(--card);border-radius:16px;padding:8px 2px 8px 10px;margin-bottom:10px;border:2px solid transparent}
 .card.cur{border-color:var(--accent)}.card.dim{opacity:.55}
 .num{width:18px;text-align:center;color:var(--mute);font-variant-numeric:tabular-nums;flex:none;font-size:13px}
-.when{width:44px;text-align:center;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;flex:none}
+.when{width:48px;text-align:center;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;flex:none}
 .card .main{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-width:0;padding:2px 0}
 .txt{display:flex;flex-direction:column;gap:2px;min-width:0}.txt b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .art{position:relative;width:74px;height:56px;flex:none}
 .disc{position:absolute;right:0;top:4px;width:48px;height:48px;border-radius:50%;background:var(--c)}
-.tile{position:absolute;left:0;top:0;width:56px;height:56px;border-radius:12px;background:linear-gradient(160deg,#27456f,#0f1f3d);display:grid;place-items:center;color:#c9d6f0;--mdc-icon-size:26px;overflow:hidden}
-.timg{width:100%;height:100%;object-fit:cover;display:block}
-.pth{width:40px;height:40px;border-radius:8px;object-fit:cover;flex:none;background:var(--raise)}.pth.ico{display:grid;place-items:center;color:var(--mute);--mdc-icon-size:22px}
-.mus{position:relative;overflow:hidden}.mus img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.mth{width:32px;height:32px;border-radius:7px;flex:none;background:var(--card);display:grid;place-items:center;color:var(--mute);--mdc-icon-size:18px}
-.row.shuf{margin:-2px 0 8px}.row.shuf .chip{background:var(--raise);color:var(--ink);--mdc-icon-size:18px}.row.shuf .chip.sel{background:var(--accent);color:var(--accent-ink)}
-.prow.sel .pth{outline:2px solid var(--accent);outline-offset:1px}
+.tile{position:absolute;left:0;top:0;width:56px;height:56px;border-radius:12px;background:linear-gradient(160deg,#27456f,#0f1f3d);display:grid;place-items:center;color:#c9d6f0}.tile svg{width:26px;height:26px}.tile{overflow:hidden}
 .menu{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:8px 6px 2px;border-top:1px solid var(--line);margin-top:6px}
-.menu button{background:var(--raise);border-radius:99px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font-size:14px;--mdc-icon-size:18px}
-.danger{color:var(--bad)}
+.menu button{background:var(--raise);border-radius:99px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px 10px;line-height:1.45}.hint.flat{margin:0 0 14px}
+.empty{text-align:center;color:var(--mute);padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}.empty svg{width:34px;height:34px}.empty p{margin:0}.empty .primary{width:auto}
 .days{display:flex;gap:6px;justify-content:space-between;margin-top:6px}.days.week{margin:0 0 18px}
-.day{position:relative;width:40px;min-height:40px;border-radius:50%;background:var(--card);color:var(--ink);font-weight:600}
-section .day{background:var(--raise)}
+.day{position:relative;width:40px;min-height:40px;border-radius:50%;background:var(--card);font-weight:600}section .day{background:var(--raise)}
 .day.sel{background:var(--accent);color:var(--accent-ink)}.day i{position:absolute;left:50%;bottom:-9px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--mute)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:99px;padding:4px;margin:4px 0 10px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-radius:99px;padding:4px;margin:4px 0 10px}
 .seg button{border-radius:99px;color:var(--mute);font-weight:600}.seg button.on{background:var(--raise);color:var(--ink)}
-.seg.mini{grid-template-columns:1fr 1fr;margin:0 0 10px;padding:3px;background:var(--raise)}.seg.mini button{min-height:38px;font-size:14px}.seg.mini button.on{background:var(--accent);color:var(--accent-ink)}
-.lbl.sub{margin-top:12px}.line+.lbl.sub{border-top:1px solid #1d3157;padding-top:12px;margin-top:6px}
-section.lightc>.colors{margin-bottom:6px}section.lightc>.fxs{margin:6px 0 4px}section .row.last{margin-bottom:2px}
-.row{display:flex;align-items:center;gap:10px;margin:6px 0 10px;color:var(--mute)}.row input{flex:1}.row.vol{margin:6px 2px 12px}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0 10px;color:var(--mute)}.row input{flex:1}
 .val{width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-size:14px}
-/* One slider everywhere: a slim track filled up to the value (--p is set from it), and an upright pill for a handle
-   that stands out past it (the handle of the color bar shows the color it stands on, --h). */
+/* One slider everywhere: a slim track, and an upright pill for a handle that stands out past it (the handle of the
+   color bar shows the color it stands on). */
 input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:34px;min-width:0;margin:0;cursor:pointer;--p:50%;--h:#fff}
 input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0,var(--accent) var(--p),var(--raise) var(--p),var(--raise) 100%)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:14px;height:28px;margin-top:-9px;border-radius:7px;background:var(--h);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:var(--raise)}
 input[type=range]::-moz-range-progress{height:10px;border-radius:99px;background:var(--accent)}
 input[type=range]::-moz-range-thumb{box-sizing:border-box;width:14px;height:28px;border-radius:7px;background:var(--h);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
-.hue{width:100%;margin:10px 0 6px}
+input[type=range].dim{opacity:.5}
+.hue{width:100%;margin:8px 0 4px}
 input[type=range].hue::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ff3b3b,#ffd23b,#4be36a,#3be3e3,#4a6bff,#e05cff,#ff3b3b);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 input[type=range].hue::-moz-range-track{background:linear-gradient(90deg,#ff3b3b,#ffd23b,#4be36a,#3be3e3,#4a6bff,#e05cff,#ff3b3b);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 input[type=range].hue::-moz-range-progress{background:none}
-.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:10px;justify-items:center}
-.sw{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 58%) padding-box,var(--c) padding-box;border:3px solid transparent;display:grid;place-items:center;--mdc-icon-size:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-.sw.off{background:var(--raise);color:var(--mute);box-shadow:none}.sw.sel,.big.sel{border-color:#fff;box-shadow:0 0 0 2px var(--bg) inset}
-.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:14px 6px;margin:10px 0 16px}
-.cbtn{display:grid;place-items:center}
-.big{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 58%) padding-box,var(--c) padding-box;border:3px solid transparent;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.stile{background:var(--card);border-radius:14px;padding:6px 6px 8px;display:flex;flex-direction:column;align-items:stretch;gap:6px;font-size:13.5px;border:2px solid transparent;--mdc-icon-size:30px;color:var(--ink);text-align:center}
-.sq{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--raise);display:grid;place-items:center}
-.stile.sel{border-color:var(--accent);color:var(--accent)}
-.search{margin:2px 0 0}
-.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px;padding:10px 0 8px}
-.kinds .chip{justify-content:center;padding:0 4px;font-size:13px;min-height:38px;font-weight:500}.kinds .chip.sel{font-weight:600}
-/* the kinds of sound: all in one row, the letters a little smaller where a phone is narrow (--kf, found by _fitRows) */
-.kinds.fit{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.kinds.fit::-webkit-scrollbar{display:none}
-.kinds.fit .chip{flex:none;font-size:var(--kf,13.5px);padding:0 .78em;--mdc-icon-size:1.25em}.kinds.fit .chip svg{width:1.1em;height:1.1em}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
 .fxs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;margin:4px 0 14px}
 .fxt{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;line-height:1.2;color:var(--mute);text-align:center;min-width:0}
 .fxt i{width:44px;height:44px;margin:3px;border-radius:50%;flex:none;background-size:cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-.fxt.sel{color:var(--ink);font-weight:650}.fxt.sel i{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #fff}
-.iconbtn.pow{background:var(--raise);color:var(--ink);--mdc-icon-size:20px}
-.navs{padding:4px 6px}.navrow{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:0 8px;text-align:left;border-radius:14px;position:relative}
-.navrow+.navrow::before{content:"";position:absolute;top:0;left:58px;right:8px;border-top:1px solid var(--line)}
-.navrow .ni{width:38px;height:38px;border-radius:12px;background:var(--raise);color:var(--accent);display:grid;place-items:center;flex:none;--mdc-icon-size:20px}
-.navrow .two{flex:1}.navrow .two small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.navrow>ha-icon{color:var(--mute);flex:none;--mdc-icon-size:20px}
-.navrow.name>span:not(.ni):not(.field){flex:none}.navrow.name .field{flex:1;min-width:0;height:40px;line-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.navrow.bad .two small{color:var(--bad)}button.navrow:active{background:var(--raise)}
-.chip{background:var(--card);border-radius:99px;padding:0 14px;font-size:14px;flex:none;min-height:40px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.chip svg{width:16px;height:16px}.chip.sel{background:var(--accent);color:var(--accent-ink);font-weight:650}
-.count{font-size:12.5px;color:var(--mute);margin:4px 2px 2px}
-.letter{position:sticky;top:-8px;background:var(--bg);color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.08em;padding:10px 2px 4px;z-index:1}
-.prow{display:flex;align-items:center;border-bottom:1px solid #182b50;min-height:54px}
-.pmain{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:6px 0 6px 2px;min-width:0;color:var(--ink)}
-.pmain svg{color:var(--mute)}
-.ptxt{display:flex;flex-direction:column;gap:1px;min-width:0}.pt{overflow-wrap:anywhere}.ps{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
-.prow.sel .pt,.prow.sel .pmain svg{color:var(--accent);font-weight:650}
-.nonebtn{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:0 14px;min-height:48px;margin-bottom:10px;border:2px solid transparent;--mdc-icon-size:22px}
-.nonebtn.sel{border-color:var(--accent)}
-.pickline{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--raise);border-radius:12px;padding:4px 6px 4px 12px;margin-bottom:10px;min-height:48px}
-.pickline .cur{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere;--mdc-icon-size:20px}.pickline .small{background:var(--card)}
-.line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px}.line input[type=text]{flex:1;min-width:0}
-input[type=text],input[type=time],select{font:inherit;font-size:16px;color:var(--ink);background:var(--raise);border:1px solid transparent;border-radius:12px;padding:0 12px;height:46px;min-width:0;width:100%;max-width:100%;margin:0;color-scheme:dark;-webkit-appearance:none;appearance:none}
-/* An iPhone draws a time box and a menu its own way (its own height and padding, the time centred, wider than what
-   holds it). Without that they are plain boxes like the others, and still open the phone's own picker. */
-input[type=time]{display:flex;align-items:center;text-align:left}
+.fxt.sel{color:var(--ink);font-weight:650}.fxt.sel i{box-shadow:0 0 0 2px var(--card),0 0 0 4.5px #fff}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:10px;justify-items:center;margin-bottom:6px}
+.sw{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 58%),var(--c);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}.sw.off{background:var(--raise);color:var(--mute);box-shadow:none}.sw.sel{box-shadow:0 0 0 2px var(--card),0 0 0 4.5px #fff}
+section{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+[hidden]{display:none!important}
+.field{display:block;font-size:13px;color:var(--mute);margin:0 0 12px}.field>input,.field>select{margin-top:6px}.lbl{font-size:13px;color:var(--mute);margin:4px 0 8px}
+input[type=text],input[type=url],input[type=password],input[type=time],input[type=number],select{width:100%;min-width:0;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;-webkit-appearance:none;appearance:none}
 input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
-select{padding-right:38px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23a7b4d2' d='M7.41 8.58 12 13.17l4.59-4.59L18 10l-6 6-6-6z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:20px}
-input.search{background:var(--card)}input::placeholder{color:var(--mute)}
-.field{display:block;font-size:13px;color:var(--mute);margin:0 0 12px}.field>input,.field>select{margin-top:6px}.field.gap{margin-top:12px}.lbl{font-size:13px;color:var(--mute);margin:4px 0 8px}
-.sw-t{width:52px;height:32px;min-height:32px;border-radius:99px;background:var(--raise);position:relative;flex:none}
-.sw-t i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:left .2s}
-.sw-t.on{background:var(--accent)}.sw-t.on i{left:24px;background:var(--accent-ink)}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 20px,calc(100% - 14px) 20px;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+input.search{background:var(--card);margin:2px 0 8px}input::placeholder{color:var(--mute)}
 .steph{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:32px}.steph h3{margin:0;flex:none}.steph .sub{flex:1;font-size:13px;color:var(--mute);text-align:right;overflow-wrap:anywhere}
-.hint{font-size:13px;color:var(--mute);margin:6px 2px 10px;line-height:1.45}
-.empty{text-align:center;color:var(--mute);padding:24px 16px;--mdc-icon-size:34px;display:flex;flex-direction:column;align-items:center;gap:8px}.empty h3{color:var(--ink);font-size:17px;text-transform:none;letter-spacing:0;margin:0}.empty p{margin:0}
+.pickline{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--raise);border-radius:12px;padding:4px 6px 4px 12px;margin-bottom:10px;min-height:48px}
+.pickline .cur{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}.pickline .small{background:var(--card)}
+.kinds{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.kinds::-webkit-scrollbar{display:none}
+.count{font-size:12.5px;color:var(--mute);margin:4px 2px 2px}
+.prow{display:flex;align-items:center;border-bottom:1px solid #182b50;min-height:54px}
+.pmain{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:6px 0 6px 2px;min-width:0}
+.pth{width:40px;height:40px;border-radius:8px;flex:none;background:var(--raise);display:grid;place-items:center;color:var(--mute)}
+.ptxt{display:flex;flex-direction:column;gap:1px;min-width:0}.pt{overflow-wrap:anywhere}.ps{font-size:12.5px;color:var(--mute)}
+.prow.sel .pt,.prow.sel .pth{color:var(--accent);font-weight:650}
+.prow.rec{flex-wrap:wrap}.addrec{margin:4px 0 8px}button.ghost.addrec{width:100%;min-height:44px}.uprow{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px}.uprow span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.uprow progress{flex:none;width:96px;height:8px;border-radius:99px;accent-color:var(--accent)}
+.nonebtn{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:0 14px;min-height:48px;margin-bottom:10px;border:2px solid transparent}.nonebtn.sel{border-color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.stile{background:var(--card);border-radius:14px;padding:6px 6px 10px;display:flex;flex-direction:column;align-items:stretch;gap:8px;font-size:13.5px;border:2px solid transparent;text-align:center}.stile svg{width:28px;height:28px;color:#c9d6f0}.stile.sel{border-color:var(--accent);color:var(--accent)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px}.line+.line{border-top:1px solid #1d3157}
+.two{display:flex;flex-direction:column;min-width:0}.two small{color:var(--mute);font-size:13px}
+.sw-t{width:52px;height:32px;min-height:32px;border-radius:99px;background:var(--raise);position:relative;flex:none}
+.sw-t i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:left .2s}.sw-t.on{background:var(--accent)}.sw-t.on i{left:24px;background:var(--accent-ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:0}.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;overflow-wrap:anywhere}
+ul.recent{list-style:none;margin:0 0 10px;padding:0}ul.recent li{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid var(--line)}ul.recent small{color:var(--mute)}
+.pp{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#12203c;display:grid;place-items:center;flex:none}.pp:disabled{opacity:.4}
+footer{flex:none;background:#0d1a36;border-top:1px solid #1d3157;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}footer .primary{flex:1}footer .ghost{min-height:48px}
+.tabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#0d1a36;border-top:1px solid #1d3157;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;border-radius:14px;font-size:11.5px;font-weight:650;color:var(--mute)}.tabs button.on{background:var(--card);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#12203c;border-radius:99px;padding:10px 18px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);z-index:5;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.sheet{position:fixed;inset:0;background:rgba(4,9,22,.6);display:flex;align-items:flex-end;justify-content:center;z-index:6}
+.sheet>div{width:100%;max-width:600px;background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.sheet h2{font-size:18px}.sheet p{margin:0;color:var(--mute);font-size:14px}.sheet .primary.danger{background:var(--bad);color:#3a0b06}
+
+/* ---- 2026-12-05: the look of the Hatch app (glass tab bar, calmer cards), and the set-up screens ---- */
+body{background:radial-gradient(120% 55% at 50% -8%,#182f5e 0%,var(--bg) 62%) fixed,var(--bg)}
+.col{position:relative}
+section{border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.25)}
+button{transition:transform .12s ease,background .15s ease,opacity .15s ease}button:active{transform:scale(.97)}
+.primary{min-height:52px;font-size:16px;box-shadow:0 6px 18px rgba(4,9,22,.35);text-decoration:none}
+#foot:has(.tabs){position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none}
+.col:has(#foot .tabs) .scroll{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.tabs{pointer-events:auto;margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border:1px solid rgba(255,255,255,.08);border-radius:24px;background:color-mix(in srgb,#0d1a36 74%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 10px 30px rgba(4,9,22,.5)}
+.tabs button{border-radius:18px;min-height:52px}.tabs button.on{background:rgba(255,255,255,.1)}
+.scroll.enter>*{animation:rise .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.scroll.enter>*{animation:none}button:active{transform:none}}
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 0 8px;text-align:center}.hero h2{font-size:26px}.hero p{margin:-6px 0 0;color:var(--mute);font-size:16px}
+.orb{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;color:#d8cbff;background:linear-gradient(160deg,#4a62ad,#1b2b57);box-shadow:0 12px 34px rgba(60,90,190,.45),inset 0 1px 0 rgba(255,255,255,.25)}.orb svg{width:36px;height:36px}
+.orb.busy{animation:breathe 2.2s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.07);box-shadow:0 14px 44px rgba(90,120,230,.7),inset 0 1px 0 rgba(255,255,255,.25)}}
+.nets{padding:4px}.net{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:16px;text-align:left;font-size:16px}
+.net span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.net svg{width:16px;height:16px;color:var(--mute)}.net .bars{width:20px;fill:currentColor;stroke:none;color:var(--ink)}
+.net.sel{background:var(--accent);color:var(--accent-ink);font-weight:650}.net.sel svg,.net.sel .bars{color:var(--accent-ink)}
+.pw{position:relative;display:block;margin-top:6px}.pw input{padding-right:72px}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 12px;border-radius:99px;font-size:13px;color:var(--accent)}.eye:active{transform:translateY(-50%) scale(.97)}
+#first-setup-form .field{margin-top:14px}#first-setup-form .primary{margin-top:8px}
+.links{display:flex;justify-content:center;gap:8px;margin-top:6px}.links button{color:var(--mute);font-size:14px;padding:0 14px;border-radius:99px}
+.addr{user-select:all;-webkit-user-select:all;font-size:15px;margin:10px 0 0}
+.next{text-align:center;margin-top:18px}.next p{margin:4px 0 14px}.next .hint{margin-top:14px}
+.pth,.sic{position:relative}.sic{aspect-ratio:1;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--raise)}.pth{overflow:hidden}
+.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.pic.in{opacity:1}
+
+/* ---- 2026-12-10: Settings as a list of groups, the clock's switch beside its heading, a round "turn off" ---- */
+.iconbtn.pow{background:var(--raise);color:var(--ink)}.iconbtn.pow svg{width:20px;height:20px}
+.sech{display:flex;justify-content:space-between;align-items:center;margin:18px 14px 8px 2px}.sech h3.sec{margin:0}
+.navs{padding:4px 6px}.navrow{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:0 8px;text-align:left;border-radius:14px;position:relative}
+.navrow+.navrow::before{content:"";position:absolute;top:0;left:58px;right:8px;border-top:1px solid #1d3157}
+.navrow .ni{width:38px;height:38px;border-radius:12px;background:var(--raise);color:var(--accent);display:grid;place-items:center;flex:none}.navrow .ni svg{width:20px;height:20px}
+.navrow .two{flex:1}.navrow .two small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.navrow>svg{width:18px;height:18px;color:var(--mute);flex:none}
+.navrow.bad .two small{color:var(--bad)}button.navrow:active{background:var(--raise)}
+input[type=text].bare{flex:1;min-width:0;width:auto;height:40px;border-radius:12px}.navrow.name{gap:12px}.navrow.name>span:not(.ni){flex:none}
+.line{padding:6px 0}.line+.field,.row+.line{border-top:1px solid #1d3157}.line+.field{display:block;padding-top:12px;margin-top:0}
+/* ---- 2026-12-10 (second pass): what is on now in the top row of every screen; Light in three cards ---- */
+.top{gap:8px;min-height:58px;padding-right:10px}.top .lampb{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%}.top .lamp{width:30px;height:30px}
+/* The card can use the leading gutter to go back without narrowing the title. */
+.top .lampb:first-child{margin-left:24px}
+.top .nav:has(+.lampb){width:30px;margin-left:-6px;margin-right:-8px}
+.top .tt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;border-radius:10px}.top .tt h1{flex:none;max-width:100%;font-size:18px;line-height:1.2}
+.top .st{max-width:100%;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .pwr{margin:0 4px 0 2px}.top .dot{margin:0 4px}.top .iconbtn{width:40px;height:40px}
+.seg.mini{margin:0 0 10px;padding:3px;background:var(--raise)}.seg.mini button{min-height:38px;font-size:14px}.seg.mini button.on{background:var(--accent);color:var(--accent-ink)}
+.lbl.sub{margin-top:12px}.line+.lbl.sub{border-top:1px solid #1d3157;padding-top:12px;margin-top:6px}
+.timer.pick{flex-wrap:nowrap;gap:6px}.timer.pick span{flex:none}.timer.pick .chip{flex:1;min-width:0;padding:0;justify-content:center;font-variant-numeric:tabular-nums}
+.row.last{margin-bottom:2px}section>.swatches{margin-top:2px}section>.fxs{margin:6px 0 4px}section .hue{margin:10px 0 6px}
+.line+.row{margin-top:2px}
+.kinds.fit{gap:4px;overflow-x:auto}.kinds.fit .chip{font-size:var(--kf,13.5px);padding:0 .78em;min-height:38px}.kinds.fit .chip svg{width:1.25em;height:1.25em}
+.prog input[type=range]{height:28px}.prog input[type=range]::-webkit-slider-runnable-track{height:4px}.prog input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px;border:0;border-radius:50%;background:#fff}
+.prog input[type=range]::-moz-range-track,.prog input[type=range]::-moz-range-progress{height:4px}.prog input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+.row.ends span{font-size:13px;color:var(--mute);flex:none}
+.arch{list-style:none;margin:6px 0 10px;padding:0;max-height:300px;overflow-y:auto;border-top:1px solid var(--line)}
+.arch li{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid #182b50}.arch li small{color:var(--mute);font-size:13px}
+.star.on{color:var(--accent)}
+.letter{position:sticky;top:-8px;background:var(--bg);color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.08em;padding:10px 2px 4px;z-index:1}
+/* PAGE-PART-END page.css */
+/* PAGE-PART-BEGIN buttons.css: the Hatch's own page's file, word for word. Not edited here: tools/page_parts.mjs puts it in. */
+/* Settings, Buttons (buttons.js): shared, word for word, by the Hatch's page and the Home Assistant card. It uses only what both have: the colors --raise, --mute, --accent, --accent-ink (and --hair for a thin line, where a place has one), and the parts every screen is made of (section, .line, .two, .seg, .navrow, .small, .primary, .ghost, .hint, .day, .swatches, .sw, .hue, .sw-t). */
+.bp{width:22px;height:22px;flex:none;fill:none;stroke:currentColor}
+.line.bl{padding:6px 0}.line.bl+.line.bl{border-top:1px solid var(--hair,var(--raise))}.line.wrap{flex-wrap:wrap}.why{flex-basis:100%;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:5px;margin-bottom:4px}.why.on,.bt small.on{color:var(--accent)}.why .bp,.bt small .bp{width:13px;height:13px}
+.seg.mini.st{margin:0;width:208px;flex:none}.seg.mini.st button{min-height:36px;padding:0 6px}
+.inl{color:var(--mute);font-size:13px;line-height:1.45;margin:0;padding:12px 0 2px;border-top:1px solid var(--hair,var(--raise))}
+.navrow.plain{padding:0 8px 0 10px}.navrow.plain .two{font-size:17px}.navrow.plain small{display:flex;align-items:center;gap:6px}.navrow>.bp{width:18px;height:18px;color:var(--mute)}
+.nd{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);flex:none}
+.bt{display:grid;grid-template-columns:1fr 90px 90px}.bt .h{white-space:nowrap;color:var(--mute);font-size:13px;text-align:center;line-height:1.2;padding-bottom:10px;align-self:end}
+.bt .n{padding:12px 0;display:flex;flex-direction:column;justify-content:center;min-height:62px}.bt small{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:5px}.bt .n,.bt .c{border-top:1px solid var(--hair,var(--raise))}.bt .c{display:grid;place-items:center}
+.opt{display:flex;align-items:center;gap:12px;min-height:52px;width:100%;text-align:left}.opt~.opt{border-top:1px solid var(--hair,var(--raise))}
+.rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);flex:none}.opt.on .rd{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 45%,transparent 50%)}
+.times{display:flex;align-items:center;gap:10px;padding:0 0 12px 34px;color:var(--mute)}.times input{flex:1}.days.in{margin:0 0 14px 34px}
+.bgo{width:100%;min-height:48px;margin-top:12px}.bgo[disabled]{opacity:.4}
+/* PAGE-PART-END buttons.css */
+/* ---- What only this app has: its place inside Home Assistant, the list of Hatches, and what needs Home Assistant. ---- */
+/* Home Assistant gives the room at the top and the bottom of the screen (--app-top, --app-bottom), not the browser. */
+/* Show the same gradient through the resting screen. Keep stacked pages opaque during transitions. */
+.stage>.page:only-child{background:transparent}
+.top{padding-top:0}.top:has(>.bar){display:block;min-height:0;padding:0}
+footer{position:relative;z-index:2;padding-bottom:calc(10px + var(--app-bottom,0px))}
+.tabs{margin-bottom:calc(10px + var(--app-bottom,0px))}
+.col:has(#foot .tabs) .scroll{padding-bottom:calc(104px + var(--app-bottom,0px))}
+${TOAST_CSS}
+/* Home Assistant's own icons, where this app still draws one: as large as the page's picture in that place. */
+.sw,.navrow .ni,.navrow>ha-icon,.iconbtn.pow,.pickline .cur{--mdc-icon-size:20px}.iconbtn,.nonebtn,.pth.ico{--mdc-icon-size:22px}.ghost,.small,.menu button,.mth,.row.shuf .chip{--mdc-icon-size:18px}
+.tile{--mdc-icon-size:26px}.stile{--mdc-icon-size:28px}.empty{--mdc-icon-size:34px}.kinds.fit .chip{--mdc-icon-size:1.25em}.log .frow{--mdc-icon-size:21px}
+.navrow>ha-icon{color:var(--mute);flex:none}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--bad);color:var(--bad);flex:none}.pill.away{border-color:var(--mute);color:var(--mute)}
+.notice{background:#2a2a1c;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;display:flex;flex-direction:column;gap:10px}
+.log .frow{display:flex;align-items:center;gap:13px;min-height:50px}.log .frow+.frow{border-top:1px solid var(--line)}
+.log .frow>ha-icon{color:var(--mute);flex:none}.log .frow span{flex:1;min-width:0;display:flex;flex-direction:column}
+.log .frow b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log .frow small{font-size:13px;color:var(--mute)}
+.log .frow time{flex:none;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.log button.ghost{margin-top:8px}
+.hint.ec{margin:0 0 14px}
+.devcard{width:100%;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;min-height:76px;color:var(--ink)}
+.devcard .lamp{width:44px;height:44px}.devcard b{font-size:18px}.devcard .dn{text-align:left}.devcard .dn b{white-space:normal;overflow-wrap:anywhere}
+.newhead{margin:18px 4px 8px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.7}.newcard .lamp{opacity:.35}.newcard .addbtn{width:auto;flex:none;min-height:40px}
+.mus{position:relative;overflow:hidden}.mus img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mth{width:32px;height:32px;border-radius:7px;flex:none;background:var(--card);display:grid;place-items:center;color:var(--mute)}
+.row.shuf{margin:-2px 0 8px}.row.shuf .chip{background:var(--raise);color:var(--ink)}.row.shuf .chip.sel{background:var(--accent);color:var(--accent-ink)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.navrow.name>span.field{flex:1;min-width:0;height:40px;line-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line input[type=text]{flex:1;min-width:0}
+.field.gap{margin-top:12px}
+.empty h3{color:var(--ink);font-size:17px;text-transform:none;letter-spacing:0;margin:0}
 dl{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:0 0 8px;font-size:14px}dt{color:var(--mute);white-space:nowrap}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .toast .spin{border-color:var(--accent-ink);border-top-color:transparent}
 .hint .spin{display:inline-block;vertical-align:-3px;margin-right:6px}.hint.scan{margin:2px 2px 12px}
-.addrec{margin:4px 0 8px}button.ghost.addrec{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px}a.addrec{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
-.uprow{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px}.uprow span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.uprow progress{flex:none;width:96px;height:8px;accent-color:var(--accent)}
+a.addrec{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute);border-top-color:transparent;animation:sp 1s linear infinite;flex:none}@keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 `;

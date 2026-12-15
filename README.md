@@ -16,11 +16,15 @@ One file. Titles, lengths and cover art for the sounds are included.
   finds the firmware's actions (`esphome.hatch_<id>_...`) through the device. If it still cannot, it says so
   and the `action_prefix` option names them.
 - Home Assistant 2024.10 or later.
-- To bring over the favorites and schedules made in Hatch's own app (Settings, Sound and buttons, Hatch app
+- To bring over the favorites and schedules made in Hatch's own app (Settings, Sound, Hatch app
   favorites): firmware 2026.12.53 or newer.
 - The Spoken messages switch and the Hatch's address in About: firmware 2026.12.63 or newer.
 - With firmware 2026.12.63 or newer, use card 1.15.0 or newer: the Hatch's sound list has the card's names from
   that firmware on, and an older card asks for White Noise, Water and Brahms Lullaby by names the list no longer has.
+- Card 1.23.1 shares the step editor and button settings with the Hatch's own page. With firmware
+  2026.12.68.9 or newer, Settings → Recent shows the last 32 events since restart, and Settings → Clock
+  includes the Hatch's timezone. Choosing Automatic returns to the timezone supplied by Home Assistant
+  when available. Earlier firmware uses the Home Assistant logbook for Recent.
 - An administrator account to change the touch ring and schedules. Anyone can use light and sound.
 
 ## Install
