@@ -1,4 +1,4 @@
-/* Hatch card 1.23.2. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.24.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -337,7 +337,7 @@ return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, as
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.23.2";
+const VERSION = "1.24.0";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
@@ -976,6 +976,8 @@ const stepFromHatch = (o, timing, lib) => {
   if (o.loop === false) s.loop = false;
   const t = timing || {};
   s.tm = { end: within(t.end, 0, 2), seconds: within(t.seconds, 0, 86400), tap: within(t.tap, 0, 3), fade_seconds: t.fade_seconds == null ? 1 : within(t.fade_seconds, 0, 600) };
+  // The name of the event the step sends Home Assistant as it begins (firmware with step_events); none is left out.
+  if (typeof t.event === "string") s.tm.event = t.event;
   if (s.tm.end === TIMER && s.tm.seconds > 0) s.minutes = Math.max(1, Math.round(s.tm.seconds / 60));
   return s;
 };
@@ -993,6 +995,7 @@ const timingToHatch = (s, snooze) => {
   const t = s.tm || { end: HOLD, seconds: 0, tap: 0, fade_seconds: 1 }, m = Math.min(1440, Math.max(0, Number(s.minutes) || 0));
   // A tap snoozes in the steps where it snoozed or did the usual; a tap that goes to the next step, or is ignored, stays.
   const out = { end: HOLD, seconds: 0, tap: t.tap === TAP_SNOOZE || !t.tap ? (snooze ? TAP_SNOOZE : 0) : t.tap, fade_seconds: t.fade_seconds == null ? 1 : t.fade_seconds };
+  if (typeof t.event === "string" && t.event) out.event = t.event;
   if (m > 0) { out.end = TIMER; out.seconds = t.end === TIMER && Math.max(1, Math.round(t.seconds / 60)) === m ? t.seconds : m * 60; }
   else if (t.end === TRACK) out.end = TRACK;
   return out;
@@ -1043,11 +1046,12 @@ const schedFromHatch = (e, lib, now) => {
   if (x.skip && next) x.skip_date = next;
   return x;
 };
-// Everything the Hatch gave: { ring: [item with i, its place], scheds: [schedule, by time], room, schedRoom, rev }.
+// Everything the Hatch gave: { ring: [item with i, its place], scheds: [schedule, by time], room, schedRoom, rev,
+// stepEvents: whether a step can send an event to Home Assistant }.
 const listsFromHatch = (raw, lib, now) => ({
   ring: (raw.ring || []).map((o, i) => (o && o.used ? { ...itemFromHatch(o, lib), i } : null)).filter(Boolean),
   scheds: (raw.scheds || []).map((e) => schedFromHatch(e, lib, now)).sort((a, b) => String(a.time).localeCompare(String(b.time)) || a.entry - b.entry),
-  room: Number(raw.room) || 0, schedRoom: !!raw.sched_room, rev: raw.rev });
+  room: Number(raw.room) || 0, schedRoom: !!raw.sched_room, rev: raw.rev, stepEvents: !!raw.step_events });
 // The pieces of hatch_items joined: next(offset) gives one reply. A list that changed between two pieces (its
 // `rev`) is read again from the start.
 const readHatchItems = async (next) => {
@@ -1649,6 +1653,8 @@ const BUTTONS = (() => {
 //      (the name of the step's sound), x.ring ([place, name] of each touch ring item) and x.item(place) (that item as
 //      the Hatch gives it): for "Copy from the touch ring". A place that plays something else with a step says so:
 //      x.plays(step) (its name, "" for nothing) and x.more(step) (what it shows for it under the step's sound).
+//      x.events: this Hatch sends an event to Home Assistant as each step begins, which a step can name (its lists say
+//      step_events).
 //
 // draw(m, x) gives the editor's content. press(a, v, m, x) takes a press and change(k, value, m, x) a changed field;
 // typed(k, value, m) takes what is being typed. press() answers null (not one of the editor's presses) or what
@@ -1677,6 +1683,13 @@ const EDITOR = (() => {
   // it snoozed or did the usual; without one, it does the usual there (the Hatch's own rule for a schedule it stores).
   const snoozes = (m) => !!(m.wakeAlarm && m.snoozeMinutes);
   const tapOf = (s, m) => (s.timing.tap === 0 || s.timing.tap === TAP_SNOOZE ? (snoozes(m) ? TAP_SNOOZE : 0) : s.timing.tap);
+  // A step's timing as the Hatch takes it. The name of its event for Home Assistant (timing.event) is left out where
+  // it has none.
+  const timingOf = (s, m) => {
+    const { event, ...t } = s.timing;
+    const name = nameOf(event);
+    return { ...t, tap: tapOf(s, m), ...(name ? { event: name } : {}) };
+  };
   const step0 = () => ({ on: true, rgbw: [255, 0, 0, 0], b: 30, rainbow: false, effect: "none", uri: "", vol: 30, clock: 0, loop: true,
     timing: { end: HOLD, seconds: 0, tap: 0, fade_seconds: 1 } });
   // A step's effect ("" for none), and the ones in the light's own color: a new color keeps those going.
@@ -1717,7 +1730,7 @@ const EDITOR = (() => {
     if (m.steps.some((s) => !s.on && !s.uri && !plays(s, x))) return { say: "Choose a light or sound for every step" };
     if (m.kind === "sched" && !m.days) return { say: "Pick at least one day" };
     const steps = m.steps.map((s) => ({ on: s.on, rgbw: s.rgbw, b: s.b, rainbow: s.on && fx(s, x) === "rainbow", effect: s.on ? fx(s, x) || "none" : "none", uri: s.uri, vol: s.vol, clock: s.clock,
-      loop: s.timing.end !== TRACK && s.loop, timing: { ...s.timing, tap: tapOf(s, m) } }));
+      loop: s.timing.end !== TRACK && s.loop, timing: timingOf(s, m) }));
     const [step, ...extra] = steps;
     const plan = { child_lock: m.childLock, timing: step.timing, extra, wake_alarm: m.wakeAlarm, wait_if_playing: m.waitIfPlaying, snooze_minutes: m.wakeAlarm ? m.snoozeMinutes : 0 };
     // An item that is there is changed in the lists as they were when its editor opened.
@@ -1776,6 +1789,7 @@ const EDITOR = (() => {
       ${s.other ? `<label class="field">Duration in seconds<input type="number" min="1" max="86400" step="1" data-k="e-seconds" value="${t.seconds || ""}"></label>` : ""}
       <label class="field">Light fade in seconds<input type="number" min="0" max="600" step="1" data-k="e-fade" value="${t.fade_seconds}"></label>
       <label class="field">When the top is tapped${pick("e-top", taps, tapOf(s, m))}</label>
+      ${x.events ? `<label class="field">Home Assistant event name (optional)<input type="text" maxlength="32" data-k="e-evname" value="${esc(t.event || "")}" placeholder="lights_out"></label>` : ""}
       <button class="ghost" ${a("e-try")}>${I.play}Try this step on the Hatch</button>
       ${m.steps.length < STEPS ? `<button class="ghost" ${a("e-add-step")}>Add a step</button>` : ""}
       ${x.more ? x.more(s) : ""}</section>`;
@@ -1820,6 +1834,7 @@ const EDITOR = (() => {
     if (k === "e-name") m.name = String(value);
     else if (k === "e-seconds") m.step.timing.seconds = Math.max(0, Math.min(86400, Math.round(n)));
     else if (k === "e-fade") m.step.timing.fade_seconds = Math.max(0, Math.min(600, Math.round(n)));
+    else if (k === "e-evname") m.step.timing.event = String(value);
     else if (k === "e-snooze") m.snoozeMinutes = Math.max(0, Math.min(60, Math.round(n)));
     else return false;
     return true;
@@ -2436,7 +2451,7 @@ class HatchApp extends HTMLElement {
   _setLists(lists) {
     const m = this._music = musicMatch(this._music, lists);
     const items = lists.ring.map((it) => withMusic(it, m.ring[it.i])), scheds = lists.scheds.map((x) => withMusic(x, m.sched[x.entry]));
-    this._ring = { items, room: lists.room, schedRoom: lists.schedRoom, rev: lists.rev };
+    this._ring = { items, room: lists.room, schedRoom: lists.schedRoom, rev: lists.rev, stepEvents: lists.stepEvents };
     this._scheds = scheds; this._unread = false; this._readAt = Date.now();
     this._basedOn(this._dev, lists.rev);
   }
@@ -4251,6 +4266,7 @@ class HatchApp extends HTMLElement {
     return { a: "data-act", i: I, colors: COLORS, css: cssColor, hue: rgbwToHue, fromHue: hueToRgbw, rainbow: RAINBOW[0], fx: FX, effects: FX_MORE.filter((k) => has.includes(FX[k][0])), clock: !!this._caps().clock,
       sound: (s) => this._sname(this._eCard(s)), plays: (s) => (s.mine && s.mine.music ? s.mine.music.name : ""),
       ring: this._ring.items.map((it, j) => [j, it.name]), item: (j) => (this._ring.items[j] ? this._eFrom("ring", this._ring.items[j]) : null),
+      events: !!this._ring.stepEvents,
       // A playlist from Music Assistant, with the step: only Home Assistant can play one.
       more: (s) => {
         const m = s.mine && s.mine.music;
