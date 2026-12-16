@@ -28,11 +28,12 @@ One file. Titles, lengths and cover art for the sounds are included.
   2026.12.68.9 or newer, Settings → Recent shows the last 32 events since restart, and Settings → Clock
   includes the Hatch's timezone. Choosing Automatic returns to the timezone supplied by Home Assistant
   when available. Earlier firmware uses the Home Assistant logbook for Recent.
-- Card 1.24.0, with firmware newer than 2026.12.70 (its lists say `step_events`): a step of a touch ring item or a
-  schedule can **Send an event to Home Assistant** as it begins, `esphome.hatch_routine_step` with a name of your
-  own (optional, and the same in as many steps as you like, like a trigger ID). An automation triggers on it with
-  `trigger: event`, `event_type: esphome.hatch_routine_step` and `event_data: {event: lights_out}`. The event also
-  carries `device`, `routine`, `step`, `steps` and `schedule`. Older firmware does not show the switch.
+- Card 1.24.0, with firmware newer than 2026.12.70 (its lists say `step_events`): every step of a touch ring item
+  or a schedule sends `esphome.hatch_routine_step` to Home Assistant as it begins, with what it sets, and the
+  editor has a **Home Assistant event name** for each step (optional, and the same in as many steps as you like,
+  like a trigger ID). An automation triggers on it with `trigger: event`, `event_type: esphome.hatch_routine_step`
+  and `event_data: {event: lights_out}`. The event also carries `device`, `routine`, `step`, `steps`, `schedule`
+  and the step's light, sound and timing. Older firmware does not show the name.
 - An administrator account to change the touch ring and schedules. Anyone can use light and sound.
 
 ## Install
