@@ -341,7 +341,7 @@ const VERSION = "1.24.0";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
-const CDN = `https://cdn.jsdelivr.net/gh/${REPO}@main/`;
+const CDN = `https://cdn.jsdelivr.net/gh/${REPO}@${VERSION}/`;
 const HERE = (() => { try { return new URL(".", import.meta.url).href; } catch (e) { return ""; } })();
 // Kept in each helper script's description: a script that does not say this is from an earlier version and is written anew.
 const SCRIPT_REV = "helper v12";
