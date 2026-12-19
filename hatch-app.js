@@ -1733,6 +1733,7 @@ const EDITOR = (() => {
       loop: s.timing.end !== TRACK && s.loop, timing: timingOf(s, m) }));
     const [step, ...extra] = steps;
     const plan = { child_lock: m.childLock, timing: step.timing, extra, wake_alarm: m.wakeAlarm, wait_if_playing: m.waitIfPlaying, snooze_minutes: m.wakeAlarm ? m.snoozeMinutes : 0 };
+    if (x.events) plan.step_events = true;
     // An item that is there is changed in the lists as they were when its editor opened.
     const place = m.i == null ? {} : { i: m.i, ...(m.rev == null ? {} : { rev: m.rev }) };
     if (m.kind === "ring") return { ask: { op: "ring_save", ...place, name, step, plan } };
