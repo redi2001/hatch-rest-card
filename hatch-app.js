@@ -1,4 +1,4 @@
-/* Hatch card 1.23.2. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.23.3. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -337,11 +337,11 @@ return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, as
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.23.2";
+const VERSION = "1.23.3";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
-const CDN = `https://cdn.jsdelivr.net/gh/${REPO}@main/`;
+const CDN = `https://cdn.jsdelivr.net/gh/${REPO}@${VERSION}/`;
 const HERE = (() => { try { return new URL(".", import.meta.url).href; } catch (e) { return ""; } })();
 // Kept in each helper script's description: a script that does not say this is from an earlier version and is written anew.
 const SCRIPT_REV = "helper v12";

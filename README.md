@@ -21,7 +21,7 @@ One file. Titles, lengths and cover art for the sounds are included.
 - The Spoken messages switch and the Hatch's address in About: firmware 2026.12.63 or newer.
 - With firmware 2026.12.63 or newer, use card 1.15.0 or newer: the Hatch's sound list has the card's names from
   that firmware on, and an older card asks for White Noise, Water and Brahms Lullaby by names the list no longer has.
-- Card 1.23.2 keeps two independent switches for each button in Settings → Buttons → Program buttons.
+- Card 1.23.3 keeps two independent switches for each button in Settings → Buttons → Program buttons.
   **Hatch action** runs the built-in action. **Send to Home Assistant** reports the press to automations.
   For the touch ring to control Home Assistant alone, switch off **Hatch action** and leave **Send to Home Assistant** on.
 - The card shares the step editor and button settings with the Hatch's own page. With firmware
@@ -34,9 +34,11 @@ One file. Titles, lengths and cover art for the sounds are included.
 
 [![Add the Hatch card to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=redi2001&repository=hatch-rest-card&category=plugin)
 
-**Marketplace** (Home Assistant 2026.11 and newer; HACS before that): add this repository as a custom repository
-of type Dashboard, install "Hatch card", reload the browser. Only the card file is downloaded; titles and pictures
-then come from this repository through a CDN.
+Open **Marketplace** (called **HACS** on earlier versions of Home Assistant), search for **Hatch card**,
+install it and reload your browser. The card is in the default catalog.
+
+The installer downloads only the card file. When the sound catalog and cover art are missing locally,
+the card loads them through jsDelivr from the same release you installed.
 
 **By hand:** copy `hatch-app.js`, `catalog.json` and the `art` folder to `/config/www/hatch/`, then add
 `/local/hatch/hatch-app.js` under Settings, Dashboards, Resources as a JavaScript module.
@@ -57,7 +59,7 @@ With one Hatch it opens on that Hatch; with more, on a list.
 | `ha_header` | `false` | `true` keeps Home Assistant's toolbar above the card |
 | `home_path` | none | a path the bar's button goes back to, for example `/lovelace/0` |
 | `logo` | a moon icon | an image shown beside the title |
-| `catalog_url` | `catalog.json` beside the card, then this repository through a CDN | titles, lengths and groups for the sound files |
+| `catalog_url` | `catalog.json` beside the card, then the installed release via jsDelivr | titles, lengths and groups for the sound files |
 | `art_base` | `art/` beside the catalogue | cover pictures, `<sound file name>.jpg`; `""` for none |
 | `stream_base` | Hatch's server | where the streamed tracks in the catalogue play from |
 | `ha_base` | Home Assistant's internal URL | the plain `http://` address a Hatch fetches an added recording from |
