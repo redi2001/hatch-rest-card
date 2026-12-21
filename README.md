@@ -36,6 +36,16 @@ One file. Titles, lengths and cover art for the sounds are included.
   Update the card before editing named steps. The firmware rejects edits from older cards that would erase names.
 - An administrator account to change the touch ring and schedules. Anyone can use light and sound.
 
+## Preview a sound
+
+With card 1.25.0 and firmware 2026.12.73 or newer, edit a schedule or touch ring item and choose
+**Change** under **Sound**. Tap ▶ to hear up to five seconds on **This device**. Use your phone or
+computer's volume controls. If the preview is unavailable, the Hatch stays quiet.
+
+To listen on the speaker, select **Hatch**, set the preview volume, then tap ▶. Tap again to stop.
+Tap the sound's name to select it. Previewing leaves the step's volume unchanged.
+**Try this step on the Hatch** uses the step's light and sound settings.
+
 ## Install
 
 [![Add the Hatch card to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=redi2001&repository=hatch-rest-card&category=plugin)

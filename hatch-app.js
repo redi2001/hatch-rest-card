@@ -1,4 +1,4 @@
-/* Hatch card 1.24.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
+/* Hatch card 1.25.0. Built by build.mjs from hatch-app.js and app-kit.js: change those, not this file. */
 /* Hatch app: a Home Assistant dashboard card that stands in for the Hatch phone app.
  * Works with Hatch Rest and Rest+ (2nd gen) units running the ESPHome firmware from
  * https://github.com/redi2001/hatch-rest-esphome
@@ -337,7 +337,7 @@ return { FONT, EASE, haptic, openMenu, goHome, sidebarHidden, hosted, chrome, as
 })();
 /* ===== end of app-kit.js ===== */
 
-const VERSION = "1.24.0";
+const VERSION = "1.25.0";
 // The repository the card is published from. The catalogue (catalog.json) and the cover art (art/<track file>.jpg)
 // are looked for beside this file first (HERE), then in that repository through a public CDN.
 const REPO = "redi2001/hatch-rest-card";
@@ -577,7 +577,7 @@ function filterSounds(all, kind, query, stars) {
   return all.filter((x) => x.kind === Number(kind));
 }
 
-function soundRows(list, { action, choose, query, kind, stars, mark, picture, recordingMenu, menu }) {
+function soundRows(list, { action, choose, query, kind, stars, mark, preview, playing, picture, recordingMenu, menu }) {
   const letters = !query && list.length > 40, mixed = query || kind === "star";
   let out = `<p class="count">${list.length} ${list.length === 1 ? "sound" : "sounds"}</p>`, letter = "";
   for (const x of list) {
@@ -588,12 +588,13 @@ function soundRows(list, { action, choose, query, kind, stars, mark, picture, re
     }
     const key = x.key || x.uri, star = stars.has(key);
     const sub = [fmtLen(x.sec), x.who, x.stream ? "streams" : "", mixed ? KINDS[x.kind] : ""].filter(Boolean).join(" · ");
+    const active = choose && (preview?.job?.key === key || (playing === key && preview?.onSpeaker(playing)));
     const showMenu = recordingMenu && x.rec;
     const expanded = menu === "c" + key;
     out += `<div class="prow ${x.rec ? "rec" : ""} ${mark === key ? "sel" : ""}">
       <button class="pmain" ${action}="${action === "data-a" ? "sound" : "pick"}" data-v="${esc(key)}"><span class="pth">${choose ? I_NOTE : I_PLAY}${picture(x)}</span>
       <span class="ptxt"><span class="pt">${esc(x.name)}</span>${sub ? `<span class="ps">${esc(sub)}</span>` : ""}</span></button>
-      ${choose ? `<button class="iconbtn" ${action}="preview" data-v="${esc(key)}" aria-label="Play ${esc(x.name)} on the Hatch">${I_PLAY}</button>` : ""}
+      ${choose ? `<button class="iconbtn" ${action}="preview" data-v="${esc(key)}" aria-label="${active ? "Stop" : "Play"} ${esc(x.name)} on ${preview?.hatch ? "the Hatch" : "this device"}">${active ? preview.job?.loading ? '<span class="pvwait"></span>' : svgIcon("M6 6h12v12H6z") : I_PLAY}</button>` : ""}
       <button class="iconbtn star ${star ? "on" : ""}" ${action}="star" data-v="${esc(key)}" aria-label="${star ? "Remove the star from" : "Star"} ${esc(x.name)}" aria-pressed="${star}">${star ? I_STAR : I_STAR_O}</button>
       ${showMenu ? `<button class="iconbtn" ${action}="menu" data-v="c${esc(key)}" aria-label="More for ${esc(x.name)}" aria-expanded="${expanded}">${I.dots}</button>
         ${expanded ? `<div class="menu"><button ${action}="recname" data-v="${esc(key)}">${I.pencil}Rename</button>
@@ -602,6 +603,130 @@ function soundRows(list, { action, choose, query, kind, stars, mark, picture, re
   return out;
 }
 /* PAGE-PART-END archive.js */
+/* PAGE-PART-BEGIN preview.js: shared sound previews */
+// Shared by the page and the card. Each new picker starts on this device. The level belongs to
+// the picker, never to the step. A failed local preview must never switch on a room speaker.
+class SoundPreview {
+  constructor(volume, read, redraw, say) {
+    this.volume = volume;
+    this.read = read;
+    this.redraw = redraw;
+    this.say = say;
+    this.hatch = false;
+    this.job = null;
+  }
+  controls(action) {
+    const phone = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+    const lamp = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.3 18 6 6Q6.4 3 12 3t6 3l1.7 12Q20.1 21 12 21t-7.7-3Z"/><path d="M5 15q7 2 14 0M7 5q5 2 10 0"/></svg>';
+    const option = (h, text) => `<button class="${this.hatch === h ? "on" : ""}" ${action}="preview-to" data-v="${h ? "hatch" : "local"}" aria-pressed="${this.hatch === h}">${text}</button>`;
+    return `<div class="previewctl"><div class="destrow"><span>Preview on</span>
+      <div class="seg mini" role="group" aria-label="Preview on">${option(false, phone + "This device")}${option(true, lamp + "Hatch")}</div></div>
+      ${this.hatch ? `<div class="levels"><span>${this.volume ? I.vol : I.mute}</span>
+        <input type="range" min="0" max="100" value="${this.volume}" style="--p:${this.volume}%" data-k="preview-vol" aria-label="Preview volume on Hatch">
+        <output>${this.label()}</output></div>` : ""}</div>`;
+  }
+  label() { return this.volume ? this.volume + "%" : "Muted · 0%"; }
+  slide(input) {
+    this.volume = Number(input.value);
+    input.parentNode.querySelector("output").textContent = this.label();
+    input.parentNode.querySelector("span").innerHTML = this.volume ? I.vol : I.mute;
+  }
+  onSpeaker(playing) { return this.hatch && !!playing && playing === this.speakerKey; }
+  select(value) {
+    this.stop();
+    this.hatch = value === "hatch";
+  }
+  stop() {
+    const job = this.job;
+    if (!job) return;
+    this.job = null;
+    clearTimeout(job.timer);
+    document.removeEventListener("visibilitychange", job.hide);
+    window.removeEventListener("pagehide", job.end);
+    if (job.ctx) job.ctx.close().catch(() => {});
+    if (job.audio) {
+      job.audio.pause();
+      job.audio.removeAttribute("src");
+      job.audio.load();
+    }
+  }
+  async play(key, uri, stream, onHatch) {
+    const repeat = this.job?.key === key;
+    this.stop();
+    if (repeat) { this.redraw(); return; }
+    if (this.hatch) {
+      if (!this.volume) return this.say("Preview muted");
+      this.speakerKey = key;
+      return onHatch(this.volume);
+    }
+    const job = this.job = { key, loading: true };
+    const current = () => this.job === job;
+    job.end = () => { if (current()) { this.stop(); this.redraw(); } };
+    job.hide = () => { if (document.hidden) job.end(); };
+    const fail = (msg) => { if (current()) { job.end(); this.say(msg || "Preview unavailable on this device"); } };
+    document.addEventListener("visibilitychange", job.hide);
+    window.addEventListener("pagehide", job.end);
+    job.timer = setTimeout(() => fail("Preview timed out"), 15000);
+    this.redraw();
+    try {
+      if (stream) {
+        // Only catalogue streams use the browser's media player. Never send a library path to a server.
+        const a = job.audio = new Audio();
+        a.onended = job.end;
+        a.onerror = () => fail();
+        a.referrerPolicy = "no-referrer";
+        a.src = uri;
+        await a.play();
+        if (!current()) return;
+        job.loading = false;
+        clearTimeout(job.timer);
+        job.timer = setTimeout(job.end, 5000);
+        this.redraw();
+        return;
+      }
+      if (!uri || !uri.startsWith("hatch-library:///")) return fail();
+      // Resume in the tap handler, before waiting for the first chunk (mobile browsers).
+      const ctx = job.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+      const bytes = new Uint8Array(96000);
+      let offset = 0, rate, queued = 0, end = 0;
+      while (current()) {
+        const piece = await this.read({ op: "preview", uri, offset });
+        if (!current()) return;
+        if (piece.error) return fail(piece.error.includes("does not know") ? "Update the Hatch for device previews" : piece.error);
+        const raw = atob(piece.data);
+        if (rate == null) rate = piece.rate;
+        if (rate !== piece.rate || !Number.isInteger(rate) || (rate !== 0 && (rate < 8000 || rate > 48000)) ||
+            !raw.length || raw.length > 3000 || offset + raw.length > bytes.length) return fail();
+        for (let i = 0; i < raw.length; i++) bytes[offset++] = raw.charCodeAt(i);
+        const last = piece.next === -1;
+        if (!last && (piece.next !== offset || raw.length !== 3000 || offset === bytes.length)) return fail();
+        // Queue mono chunks while the rest arrives. MP3 frames need a contiguous prefix to decode.
+        if (!last && (!rate || (!queued && offset < 9000))) continue;
+        let buffer;
+        if (rate) {
+          buffer = ctx.createBuffer(1, offset - queued, rate);
+          const samples = buffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) {
+            const u = bytes[queued++] ^ 255, value = (((u & 15) * 8 + 132) << ((u >> 4) & 7)) - 132;
+            samples[i] = (u & 128 ? -value : value) / 32768;
+          }
+        } else buffer = await ctx.decodeAudioData(bytes.slice(0, offset).buffer);
+        if (!current()) return;
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.connect(ctx.destination);
+        if (last) node.onended = job.end;
+        const start = Math.max(end, ctx.currentTime);
+        node.start(start, 0, Math.min(5, buffer.duration));
+        end = start + buffer.duration;
+        if (job.loading) { job.loading = false; this.redraw(); }
+        if (last) return;
+      }
+    } catch (_) { fail(); }
+  }
+}
+/* PAGE-PART-END preview.js */
 const I_VOL = svgIcon("M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z");
 const TIMERS = [15, 30, 60, 90, 120];
 // Fades, as the original firmware did them: every volume change takes 400 ms and the light glides between colors.
@@ -2049,6 +2174,7 @@ class HatchApp extends HTMLElement {
     if (this._hass) this._update();   // the bar's button depends on Home Assistant's toolbar being hidden, known only here
   }
   disconnectedCallback() {
+    this._preview?.stop();
     this._dropRecording();
     chrome.off(this);
     clearInterval(this._tickT);
@@ -2739,6 +2865,8 @@ class HatchApp extends HTMLElement {
       await this._svc("script", "turn_on", { variables: { op, sound: d.sound || "", uri: d.uri || "", volume,
         loop: d.loop != null ? d.loop : this._is("switch", "loop_sound") } }, `script.${this._dev}_sound`);
     } catch (err) {
+      // A preview needs the chosen level even when the sound script cannot be installed.
+      if (d.preview) return this._hatchDo({ op: "sound", uri: d.preview, vol: volume }).catch(() => this._say("Couldn't play that"));
       // No script (it could not be written): switch directly. No fade, but it works.
       if (op === "uri") return this._playUri(d.uri).catch(() => this._say("Couldn't play that"));
       if (op === "pause" || op === "resume") return this._call("media_player", op === "pause" ? "media_pause" : "media_play", {}, mp);
@@ -3677,7 +3805,18 @@ class HatchApp extends HTMLElement {
       if (x && this._pick) { EDITOR.sound(e, x.stock && STOCK_FILE[x.stock] ? STOCK_DIR + STOCK_FILE[x.stock] : x.uri || ""); delete this._eMine(e.step).said; this._pick = null; }
       else if (x) this._playKey(v);
     }
-    else if (a === "preview") this._playKey(v);
+    else if (a === "preview-to" && this._preview) this._preview.select(v);
+    else if (a === "preview" && this._preview) {
+      const x = this._entry(v);
+      if (v === this._playingKey() && this._preview.onSpeaker(v)) {
+        this._preview.speakerKey = null;
+        this._sound("stop");
+      } else if (x) {
+        const uri = x.stock && STOCK_FILE[x.stock] ? STOCK_DIR + STOCK_FILE[x.stock] : x.uri;
+        this._preview.play(v, uri, x.stream, (volume) => x.stock ?
+          this._sound("stock", { sound: x.stock, volume, preview: uri }) : this._sound("uri", { uri, volume, preview: uri }));
+      }
+    }
     else if (a === "star") this._toggleStar(v);
     else if (a === "e-pickmusic") { const sc = this._pageEl && this._pageEl.querySelector(".scroll"); this._restoreY = sc ? sc.scrollTop : null; this._pick = { step: e.current, music: true, q: "" }; this._loadMusic(); }
     else if (a === "pickmusic") {
@@ -3865,6 +4004,7 @@ class HatchApp extends HTMLElement {
       EDITOR.typed(el.dataset.k, el.value, this._edit);
       if (el.type === "range") { const val = el.parentNode.querySelector(".val"); if (val) val.textContent = `${el.value}%`; }
     }
+    if (el.dataset.k === "preview-vol") this._preview.slide(el);
     if (el.dataset.k === "pickq") {
       const pk = this._pick || this._pickPlay, box = this.shadowRoot.querySelector("#picklist");
       pk.q = el.value;
@@ -3883,6 +4023,13 @@ class HatchApp extends HTMLElement {
     if (!k || k === "pickq") return;
     if (k === "zone") return this._clockRequest(el.value);
     const n = Number(el.value);
+    if (k === "preview-vol") {
+      if (this._preview?.onSpeaker(this._playingKey())) {
+        this._setVol(n);
+        this._call("media_player", "volume_set", { volume_level: n / 100 }, this._id("media_player", "speaker"));
+      }
+      return;
+    }
     if (k === "bright") this._call("light", "turn_on", { brightness_pct: Math.max(1, n), transition: 0.3 }, this._id("light", "night_light"));
     else if (k === "volume") { this._setVol(n); this._call("media_player", "volume_set", { volume_level: n / 100 }, this._id("media_player", "speaker")); }
     else if (k === "clockbright") this._setClock(n);
@@ -3949,6 +4096,10 @@ class HatchApp extends HTMLElement {
     this._themeOn = { name, set: all[name], keys };
   }
   _update() {
+    if (this._preview && (!this._pick || this._pick.music || this._preview !== this._pick.preview)) {
+      this._preview.stop();
+      this._preview = null;
+    }
     if (!this._hass || this._busy) return;
     this._theme();
     this._watchChanged();
@@ -4314,7 +4465,7 @@ class HatchApp extends HTMLElement {
   // The markup of a list of sounds (hundreds of rows), kept until something it shows changes.
   _pickList(pk, mode) {
     this._entries();
-    const key = JSON.stringify([pk.kind, pk.q, this._playingKey(), this._starsRev || 0, this._recUp || 0, this._rec ? this._rec.sec : -1, this._canRecord(), this._canAddRecording(), this._canManageRecordings(), this._menu, this._dev, this._site || ""]);
+    const key = JSON.stringify([pk.kind, pk.q, pk.preview?.hatch, pk.preview?.speakerKey, pk.preview?.job?.key, pk.preview?.job?.loading, this._playingKey(), this._starsRev || 0, this._recUp || 0, this._rec ? this._rec.sec : -1, this._canRecord(), this._canAddRecording(), this._canManageRecordings(), this._menu, this._dev, this._site || ""]);
     const kept = (this._listCache || (this._listCache = {}))[mode];
     if (kept && kept.key === key && kept.entries === this._entriesCache) return kept.html;
     const html = this._pickListHtml(pk, mode);
@@ -4333,7 +4484,7 @@ class HatchApp extends HTMLElement {
     if (mode === "play" && !q && String(pk.kind) === "0")
       return renderTiles(list, playing, (x) => (hasArt(x.art) ? artImg(x.art, "pic in") : ""));
     return head + soundRows(list, { action: "data-act", choose: mode === "choose", query: q, kind: pk.kind,
-      stars: this._stars, mark: playing, recordingMenu: mode === "play" && this._canManageRecordings(), menu: this._menu,
+      stars: this._stars, mark: playing, playing, preview: pk.preview, recordingMenu: mode === "play" && this._canManageRecordings(), menu: this._menu,
       picture: (x) => hasArt(x.art) ? artImg(x.art, "pic in") : "" });
   }
   _browser(pk, mode) {
@@ -4351,9 +4502,18 @@ class HatchApp extends HTMLElement {
   }
   _pickScreen() {
     if (this._pick.music) return this._musicScreen();
+    if (!this._pick.preview) {
+      const p = this._dev, speaker = this._st("media_player", "speaker");
+      const read = async (ask) => {
+        const res = await this._hatchCall("hatch_request", { body: JSON.stringify(ask) }, p);
+        return JSON.parse(res.body);
+      };
+      this._preview = this._pick.preview = new SoundPreview(speaker?.attributes?.is_volume_muted ? 0 : this._volNow(),
+        read, () => { this._rev++; this._update(); }, (msg) => this._say(msg));
+    }
     const st = this._edit.steps[this._pick.step];
     return `<button class="nonebtn ${st.uri ? "" : "sel"}" data-act="picknone">${I.mute}No sound</button>
-      ${this._browser(this._pick, "choose")}`;
+      ${this._preview.controls("data-act")}${this._browser(this._pick, "choose")}`;
   }
   _play() {
     const l = this._st("light", "night_light"), m = this._st("media_player", "speaker");
@@ -4871,6 +5031,20 @@ input[type=text].bare{flex:1;min-width:0;width:auto;height:40px;border-radius:12
 .arch li{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid #182b50}.arch li small{color:var(--mute);font-size:13px}
 .star.on{color:var(--accent)}
 .letter{position:sticky;top:-8px;background:var(--bg);color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.08em;padding:10px 2px 4px;z-index:1}
+.pvwait{width:16px;height:16px;border:2px solid var(--mute);border-top-color:transparent;border-radius:50%;animation:pvs 1s linear infinite}
+@keyframes pvs{to{transform:rotate(360deg)}}
+.previewctl{margin:0 0 10px;background:var(--card);border-radius:14px;padding:9px 10px 9px 16px;container-type:inline-size}
+.destrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.destrow>span{white-space:nowrap}
+.previewctl .seg.mini{margin:0;grid-template-columns:1.25fr 1fr;max-width:253px;flex:1}
+.previewctl .seg.mini button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.previewctl .seg.mini button svg{width:18px;height:18px}
+.previewctl .levels{display:flex;align-items:center;gap:11px;padding:6px 5px 0 0}
+.previewctl .levels span{display:flex}
+.previewctl output{color:var(--accent);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.previewctl input[type=range]{flex:1}
+@container(max-width:322px){.previewctl .seg.mini button svg{display:none}.previewctl .seg.mini button{font-size:13px}}
+@container(max-width:250px){.destrow{align-items:stretch;flex-direction:column;gap:6px}}
 /* PAGE-PART-END page.css */
 /* PAGE-PART-BEGIN buttons.css: the Hatch's own page's file, word for word. Not edited here: tools/page_parts.mjs puts it in. */
 /* Settings, Buttons (buttons.js): shared, word for word, by the Hatch's page and the Home Assistant card. It uses only what both have: the colors --raise, --mute, --accent, --accent-ink (and --hair for a thin line, where a place has one), and the parts every screen is made of (section, .line, .two, .seg, .navrow, .small, .primary, .ghost, .hint, .day, .swatches, .sw, .hue, .sw-t). */
