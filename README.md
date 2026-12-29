@@ -83,7 +83,8 @@ With one Hatch it opens on that Hatch; with more, on a list.
 | `action_prefix` | found through the device | the Hatch's ESPHome name, the start of its actions, for example `hatch_a1b2c3`. With more than one Hatch: `{ nursery_hatch: hatch_a1b2c3 }`, by entity prefix |
 | `relay` | none | Hatches of other Home Assistants, reached through a `hatch_relay` integration on this one: `{name: Label}` |
 | `place` | none | this Home Assistant's own place name, for `themes` |
-| `themes` | none | colors per place, `{name: {"--bg": "#0a1814", ...}}`, used while that place is shown |
+| `themes` | none | Dark mode colors by place, e.g. `{name: {"--bg": "#0a1814"}}` |
+| `light_themes` | none | Light mode colors by place, e.g. `{name: {"--bg": "#f1f4fa"}}` |
 | `place_var` | none | a `window` variable in which the page around the card names the place to list (`null`: this one) |
 | `place_event` | none | the `window` event that page sends when it changes |
 
@@ -101,7 +102,7 @@ choose the effect "With the sound" on the Light tab. Nothing else needs it.
 
 ## Limits
 
-English, 12-hour times, one dark look unless `themes` is set. In a panel view it hides Home Assistant's toolbar unless `ha_header` is set.
+English, 12-hour times, light or dark to match Home Assistant. If Home Assistant has no preference, the card follows your device. In a panel view it hides Home Assistant's toolbar unless `ha_header` is set.
 
 ## Source
 
